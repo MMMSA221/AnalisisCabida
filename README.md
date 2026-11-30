@@ -27,6 +27,8 @@ No tiene login propio: usa la sesión única del hall. Quién puede entrar se de
 |---|---|
 | `index.html` | La herramienta vigente: provincias, ciudades y análisis (React 18 UMD + Babel standalone + Leaflet desde CDN, sin build). |
 | `cordoba/index.html` | Versión anterior, solo Córdoba. Sin control de sesión. |
+| `data/sanjuan-regimen.json`, `data/sanjuan-zonas.geojson` | San Juan capital: indicadores por zona y polígonos de la DPDU (copia del 30/11/2026). |
+| `tools/armar_regimen_sj.py` | Regenera los dos archivos de San Juan desde la capa de la DPDU en UNIDE. |
 | `cordoba/data/digesto.json` | Índice de normas del Digesto municipal (número interno `Nro=`, PDF y marco normativo). |
 | `sql/001_inicial.sql` | Esquema del Supabase: cartera de lotes, notas y permisos para la clave anon. Se puede correr dos veces. |
 | `.github/workflows/deploy.yml` | Publica en GitHub Pages en cada push a `main`. |
@@ -34,6 +36,7 @@ No tiene login propio: usa la sesión única del hall. Quién puede entrar se de
 ## Datos
 
 - **En vivo, públicos:** capas WFS/WMS de IDECOR (Municipalidad de Córdoba y Catastro provincial), Georef (datos.gob.ar), OpenStreetMap, dólar MEP de dolarapi.com.
+- **San Juan capital:** UNIDE no permite consultas desde el navegador (sin CORS ni WFS). La zonificación de la DPDU va copiada en `data/sanjuan-regimen.json` y `data/sanjuan-zonas.geojson` (se regenera con `tools/armar_regimen_sj.py`); zonas y parcelas se ven en el mapa como imagen WMS y el lote se dibuja sobre el contorno de la parcela. Alturas de la zonificación 2014 (Res. 062-DPDU-14) y reglas del Código de Edificación provincial (Res. 5580/51): esbeltez sísmica, un subsuelo, sin cocheras exigidas.
 - **Cartera:** Supabase de Herramientas de Grupo ECIPSA. Solo la leen y editan los usuarios logueados que tienen `cabida` en sus herramientas. Los lotes se dan de baja con `eliminado = true`.
 
 ## Puesta en marcha

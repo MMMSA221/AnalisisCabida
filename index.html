@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Análisis de Cabida</title>
-<meta name="description" content="Normativa urbana y cabida máxima por lote en Córdoba capital y Salta capital, con datos oficiales consultados en vivo."/>
+<meta name="description" content="Normativa urbana y cabida máxima por lote en Córdoba capital, Salta capital y San Juan capital, con datos oficiales consultados en vivo."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Urbanist:wght@500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 3h20l3 3v20l-3 3H6l-3-3V6z' fill='%2328283D'/><path d='M6 3h10v13H3V6z' fill='%23FB7520'/></svg>"/>
@@ -1216,17 +1216,51 @@ const SALTA_CAPAS = [
 ];
 const PROVINCIAS = [
   { id: 'cordoba', nombre: 'Córdoba', georef: 'Córdoba', fuente: 'IDECOR', desc: 'Córdoba capital con el código completo, 41 localidades con zona automática y el catastro de toda la provincia.' },
-  { id: 'salta', nombre: 'Salta', georef: 'Salta', fuente: 'IDESA', desc: 'Salta capital con los distritos y la tabla del CPUA 2025, y el catastro provincial para el resto de la provincia.' }
+  { id: 'salta', nombre: 'Salta', georef: 'Salta', fuente: 'IDESA', desc: 'Salta capital con los distritos y la tabla del CPUA 2025, y el catastro provincial para el resto de la provincia.' },
+  { id: 'sanjuan', nombre: 'San Juan', georef: 'San Juan', fuente: 'UNIDE', desc: 'San Juan capital con la zonificación de la DPDU y el Código de Edificación provincial.' }
 ];
 const provDe = function (c) { return (c && c.prov) || 'cordoba'; };
 const provInfo = function (id) { return PROVINCIAS.find(function (p) { return p.id === id; }) || PROVINCIAS[0]; };
 const SALTA_CAP = { id: 'salta:capital', prov: 'salta', nombre: 'Salta capital', georefLoc: 'Salta', nivel: 2, c: [-24.7893, -65.4103], z: 15, ord: 'CPUA 2025 · Ord. 16.486', cpua: true };
+/* San Juan capital: zonificación de la DPDU (capa gra_DPDU_zonficacion de UNIDE) y Código de Edificación provincial.
+   UNIDE no deja consultar sus capas desde el navegador (sin CORS ni WFS): la zonificación va descargada en data/sanjuan-*.json
+   (se regenera con tools/armar_regimen_sj.py) y el lote se dibuja sobre la capa de parcelas, que sí se ve como imagen. */
+const UNIDE = 'https://unide.sanjuan.gob.ar/geoserver/';
+const SJ_CAP = { id: 'sanjuan:capital', prov: 'sanjuan', nombre: 'San Juan capital', georefLoc: 'San Juan', nivel: 2, c: [-31.5375, -68.5257], z: 15, ord: 'CE San Juan · Zonificación DPDU', sj: true };
+const SJ_ORD = 'Zonificación DPDU (Res. 062-DPDU-14) · CE San Juan';
+let SJ_P = null;
+function sjDatos() {
+  if (!SJ_P) SJ_P = Promise.all(['data/sanjuan-regimen.json', 'data/sanjuan-zonas.geojson'].map(function (u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' en ' + u); return r.json(); }); }))
+    .then(function (x) { return { R: x[0], Z: x[1] }; }).catch(function (e) { SJ_P = null; throw e; });
+  return SJ_P;
+}
+function sjEnAnillo(pt, a) {
+  let c = false;
+  for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
+    if (((a[i][1] > pt[1]) !== (a[j][1] > pt[1])) && (pt[0] < (a[j][0] - a[i][0]) * (pt[1] - a[i][1]) / (a[j][1] - a[i][1]) + a[i][0])) c = !c;
+  }
+  return c;
+}
+function sjZona(Z, lat, lon) {
+  const pt = [lon, lat];
+  for (const f of Z.features) {
+    const ps = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const p of ps) if (sjEnAnillo(pt, p[0]) && !p.slice(1).some(function (h) { return sjEnAnillo(pt, h); })) return f.properties.k;
+  }
+  return null;
+}
+function sjUrlParcela(lat, lon) {
+  const d = 0.00025;
+  return UNIDE + 'unide_catastro/wms?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=vw_sjuanparcelas&query_layers=vw_sjuanparcelas&styles=&srs=EPSG:4326&bbox=' +
+    [lon - d, lat - d, lon + d, lat + d].map(function (x) { return x.toFixed(7); }).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/html&feature_count=1';
+}
 // Fuente de catastro según la ciudad
 function fuenteCat(city) {
+  if (provDe(city) === 'sanjuan') return { base: null, wms: UNIDE + 'unide_catastro/wms', par: 'vw_sjuanparcelas', mz: null, attr: 'DGC · UNIDE San Juan' };
   if (provDe(city) === 'salta') return { base: SALTA_PROV, wms: SALTA_PROV, par: 'geonode:fc_parcelas_v20', mz: 'geonode:fc_manzanas_019c30b98c9a99292937c6ecf2acb025', attr: 'IDESA · Provincia de Salta' };
   return { base: WFS, wms: WMS, par: 'parcelas', mz: 'manzana', attr: 'IDECOR' };
 }
-const CIUDADES = [CORDOBA].concat(NIVEL2, NIVEL1, [SALTA_CAP]);
+const CIUDADES = [CORDOBA].concat(NIVEL2, NIVEL1, [SALTA_CAP, SJ_CAP]);
 const esLocal = function (c) { return !!c && c.id !== 'cordoba'; };
 const normTxt = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
 function ciudadPorId(id, obj) {
@@ -1262,8 +1296,8 @@ function useMuni() {
 function loadCity() {
   try {
     const o = JSON.parse(localStorage.getItem('ac.ciudad') || 'null');
-    // Solo Córdoba capital y Salta capital: cualquier otra ciudad guardada vuelve al selector
-    return o && (o.id === 'cordoba' || o.id === 'salta:capital') ? ciudadPorId(o.id, o) : null;
+    // Solo Córdoba capital, Salta capital y San Juan capital: cualquier otra ciudad guardada vuelve al selector
+    return o && (o.id === 'cordoba' || o.id === 'salta:capital' || o.id === 'sanjuan:capital') ? ciudadPorId(o.id, o) : null;
   } catch (e) { return null; }
 }
 function storeCity(c) { try { if (c) localStorage.setItem('ac.ciudad', JSON.stringify(c)); else localStorage.removeItem('ac.ciudad'); } catch (e) { } }
@@ -1327,8 +1361,15 @@ async function consultar(lat, lon, city) {
   const local = esLocal(city);
   if (local && !MUNI) await esperarMuni();
   const salta = provDe(city) === 'salta';
+  const sj = provDe(city) === 'sanjuan';
   const F = fuenteCat(city);
-  const jobs = salta ? {
+  const jobs = sj ? {
+    // San Juan: sin parcelas consultables desde el navegador; la zona sale de la capa de la DPDU descargada
+    parcela: () => Promise.resolve([]),
+    manzana: () => Promise.resolve([]),
+    vecinas: () => Promise.resolve([]),
+    sjz: async () => { const X = await sjDatos(); const k = sjZona(X.Z, lat, lon); return k && X.R.distritos[k] ? [{ properties: Object.assign({ k: k, _umbralGrande: X.R.reglas.umbralGrande }, X.R.distritos[k]) }] : []; }
+  } : salta ? {
     parcela: () => wfs(F.par, I, { base: F.base, count: 1 }),
     manzana: () => wfs(F.mz, I, { base: F.base, count: 1 }),
     vecinas: () => wfs(F.mz, bb, { base: F.base, count: 80 }),
@@ -1379,8 +1420,9 @@ async function consultar(lat, lon, city) {
   if (salta && city && city.cpua) SALTA_CAPAS.forEach(function (c) { jobs[c.k] = function () { return wfsPunto(SALTA_MUNI + 'wfs', c.l, lon, lat); }; });
   if (local) CBA_KEYS.forEach(function (k) { D[k] = []; });
   else D.nu = [];
-  if (salta) { D.nu = []; D.vt = []; D.alq = []; }
-  else D.cpua = [];
+  if (salta || sj) { D.nu = []; D.vt = []; D.alq = []; }
+  if (!salta) D.cpua = [];
+  if (!sj) D.sjz = [];
   const run = async function (ks) {
     const res = await Promise.allSettled(ks.map(function (k) { return jobs[k](); }));
     ks.forEach(function (k, i) {
@@ -1433,9 +1475,10 @@ function normSalta(D, city) {
   const mzNom = function (f) { const p = f.properties; p.nomenclatura = S_(p.cod_manzan) || S_(p.nomenclatura) || String(f.id || ''); };
   D.manzana.forEach(mzNom); D.vecinas.forEach(mzNom);
 }
-function servidorDe(city) { return provDe(city) === 'salta' ? 'El servidor de IDESA / IDEMSa' : 'El servidor de IDECOR'; }
+function servidorDe(city) { return provDe(city) === 'salta' ? 'El servidor de IDESA / IDEMSa' : provDe(city) === 'sanjuan' ? 'La zonificación de San Juan' : 'El servidor de IDECOR'; }
 function fuenteTxt(city) {
   if (provDe(city) === 'salta') return 'catastro provincial de IDESA' + (city && city.cpua ? ' y distritos del CPUA 2025 de la Municipalidad de Salta (IDEMSa)' : '');
+  if (provDe(city) === 'sanjuan') return 'zonificación de la DPDU (UNIDE) y Código de Edificación de San Juan';
   return 'catastro provincial y capa "Normativas Urbanas: Ocupación del Suelo" de IDECOR';
 }
 // Lleva una parcela de un catastro municipal a los campos que usa la ficha
@@ -1640,6 +1683,22 @@ function normaCPUA(p) {
   return N;
 }
 
+/* ═══════ San Juan capital: zonificación DPDU + Código de Edificación ═══════
+   FOS y FOT de la capa de la DPDU (el FOT viene como rango: se usa el máximo y se avisa); altura de la tabla 2014
+   (R1 28 m, R2 15 m, R3 12 m, R4 9 m; C1 a C3 sin tope, según FOS y FOT). La esbeltez sísmica (Folleto II, 3.1.4.0)
+   se aplica en la calculadora con las medidas del lote. */
+function normaSJ(d) {
+  const meta = { zona: d.k, ord: SJ_ORD, sj: d, fondoEsq: true };
+  if (d.sin_indicadores) {
+    const N0 = normaLocal({}, meta);
+    N0.etiqueta = 'Zona ' + d.k; N0.noCalc = true; N0.noCalcReason = d.nota + ' Cargá los parámetros a mano.';
+    return N0;
+  }
+  const N = normaLocal({ fos: d.fos * 100, fot: d.fot, hMax: d.h, pisos: d.pisos_max }, meta);
+  N.etiqueta = 'Zona ' + d.k;
+  return N;
+}
+
 // Ciudades sin capa provincial: FOS, FOT y altura del plano de zonificación municipal, si los trae como número
 function normasMuni(D) {
   const pick = function (p, re) { const k = Object.keys(p).find(function (x) { return re.test(x); }); return k ? p[k] : null; };
@@ -1698,9 +1757,9 @@ function buildModel(D) {
   M.city = D.city || CORDOBA;
   M.local = esLocal(M.city);
   // normas de ocupación (puede haber superposición: convenio + zona base)
-  let normas = M.city.cpua ? D.cpua.map(function (f) { return normaCPUA(f.properties); }) : M.local ? D.nu.map(function (f) { return normaNU(f.properties); }) : D.zona.map(function (f) { return E.parseNorma(f.properties); });
+  let normas = M.city.sj ? (D.sjz || []).map(function (f) { return normaSJ(f.properties); }) : M.city.cpua ? D.cpua.map(function (f) { return normaCPUA(f.properties); }) : M.local ? D.nu.map(function (f) { return normaNU(f.properties); }) : D.zona.map(function (f) { return E.parseNorma(f.properties); });
   // El plano municipal, cuando trae números, va primero: suele estar más al día que la capa provincial
-  if (M.local && !M.city.cpua) {
+  if (M.local && !M.city.cpua && !M.city.sj) {
     const mu = normasMuni(D), muOk = mu.filter(function (n) { return !n.noCalc; });
     normas = muOk.length ? muOk.concat(normas) : (normas.length ? normas : mu);
   }
@@ -1867,8 +1926,9 @@ function LoteCard({ M, lote, onDraw }) {
   if (!pp) return (
     <Card title="Lote" src={'Parcelario ' + fuenteCat(M.city).attr} hero>
       <div className="title-lote">Punto sin parcela catastral</div>
-      <p className="sub">{provDe(M.city) === 'cordoba' ? 'La capa provincial de parcelas no trae un lote en este punto (hoy viene incompleta en Córdoba capital) o el punto cae en la calle.' : 'El catastro provincial no trae un lote en este punto: puede ser la calle o un espacio público.'} La normativa de la zona se muestra igual.</p>
-      <p className="sub">Para calcular la cabida, dibujá el lote sobre el mapa (frente, fondo y esquina salen de la manzana) o cargá superficie, frente y fondo a mano en la pestaña Cabida.</p>
+      <p className="sub">{provDe(M.city) === 'sanjuan' ? 'El catastro de San Juan no permite que la herramienta lea el lote. La normativa de la zona se muestra igual.' : provDe(M.city) === 'cordoba' ? 'La capa provincial de parcelas no trae un lote en este punto (hoy viene incompleta en Córdoba capital) o el punto cae en la calle.' : 'El catastro provincial no trae un lote en este punto: puede ser la calle o un espacio público.'} La normativa de la zona se muestra igual.</p>
+      {provDe(M.city) !== 'sanjuan' && <p className="sub">Para calcular la cabida, dibujá el lote sobre el mapa (frente, fondo y esquina salen de la manzana) o cargá superficie, frente y fondo a mano en la pestaña Cabida.</p>}
+      {provDe(M.city) === 'sanjuan' && <p className="sub">Dibujá el lote siguiendo el contorno de la parcela (se ve en el mapa desde cerca) o cargá superficie, frente y fondo a mano en la pestaña Cabida. La superficie oficial está en la ficha de Catastro de la pestaña Normativa.</p>}
       {onDraw && <button className="btn pri no-print" style={{ marginTop: 10 }} onClick={onDraw}>Dibujar el lote en el mapa</button>}
       <p className="sub mono">{D.lat.toFixed(6)}, {D.lon.toFixed(6)}</p>
     </Card>
@@ -1923,7 +1983,7 @@ function CabidaCard({ M, normaSel, setNormaSel, preset, onResult }) {
   const det = M.det;
   const normas = M.normas.filter(function (n) { return !n.noCalc; });
   const N0 = normaSel != null && M.normas[normaSel] ? M.normas[normaSel] : (normas[0] || M.normas[0] || null);
-  const init = function () { return { S: det.S || '', a: det.a ? Math.round(det.a * 100) / 100 : '', f: det.f ? Math.round(det.f * 100) / 100 : '', W: det.W || '', esq: !!det.esq, cmOn: !!det.cmOn, lfi: det.lfi || '', hp: '', minD: 4, leExtra: 0, np: M.local ? npDesde(N0) : null }; };
+  const init = function () { return { S: det.S || '', a: det.a ? Math.round(det.a * 100) / 100 : '', f: det.f ? Math.round(det.f * 100) / 100 : '', W: det.W || '', esq: !!det.esq, cmOn: !!det.cmOn, lfi: det.lfi || '', hp: '', minD: 4, leExtra: 0, esb: true, np: M.local ? npDesde(N0) : null }; };
   const [v, setV] = useState(init);
   useEffect(function () { setV(init()); }, [M.D.t]);
   // En el interior, cambiar de polígono recarga los parámetros de esa zona
@@ -1939,10 +1999,17 @@ function CabidaCard({ M, normaSel, setNormaSel, preset, onResult }) {
     const np = v.np || {};
     const pos = function (x) { const n = num(x); return isFinite(n) && n > 0 ? n : null; };
     const meta = N0 ? N0.meta : { zona: '', ord: '' };
-    const Nm = normaLocal({ fos: pos(np.fos), fot: pos(np.fot), hMax: pos(np.hMax), pisos: pos(np.pisos), rf: pos(np.rf), rfo: pos(np.rfo) }, meta);
+    let hMax = pos(np.hMax), hEsb = null;
+    // San Juan: altura ≤ 2 × lado menor de la planta en hormigón armado (Folleto II, 3.1.4.0)
+    if (meta.sj && v.esb !== false) {
+      const a = num(v.a), f = num(v.f) - (pos(np.rf) || 0) - (pos(np.rfo) || 0);
+      if (a > 0 && f > 0) { hEsb = Math.round(2 * Math.min(a, f) * 100) / 100; if (hMax == null || hEsb < hMax) hMax = hEsb; else hEsb = null; }
+    }
+    const Nm = normaLocal({ fos: pos(np.fos), fot: pos(np.fot), hMax: hMax, pisos: pos(np.pisos), rf: pos(np.rf), rfo: pos(np.rfo) }, meta);
     if (N0) Nm.etiqueta = N0.etiqueta;
+    Nm.hEsb = hEsb;
     return Nm;
-  }, [N0, npKey, M.local]);
+  }, [N0, npKey, M.local, v.esb, v.a, v.f]);
   const L = { S: num(v.S), a: num(v.a), f: num(v.f), W: num(v.W), esq: v.esq, cmOn: v.cmOn, lfi: num(v.lfi), min8060S: det.min8060S, a2: v.esq ? det.a2 : null, patron: det.patron };
   const r = useMemo(function () {
     if (!N) return null;
@@ -1964,7 +2031,7 @@ function CabidaCard({ M, normaSel, setNormaSel, preset, onResult }) {
   // El rótulo de la ficha muestra el mismo resultado que esta tarjeta
   useEffect(function () { if (onResult) onResult(r && !r.error ? { total: r.total, lim: limTxt, zona: N ? N.etiqueta : '' } : { total: null, lim: r && r.error ? r.error : '', zona: N ? N.etiqueta : '' }); }, [r && r.total, limTxt, N && N.etiqueta, M.D.t]);
   return (
-    <Card title="Cabida máxima" src={M.local ? (N0 && N0.meta && N0.meta.cpua ? 'Indicadores de la ficha del CPUA, editables' : N0 && !N0.noCalc && !N0.meta.nu ? 'Parámetros del plano municipal, editables' : N0 && !N0.noCalc ? 'Parámetros de la capa provincial, editables' : 'Parámetros cargados a mano') : 'Cálculo con parámetros de la capa oficial'} hero>
+    <Card title="Cabida máxima" src={M.local ? (N0 && N0.meta && N0.meta.sj ? 'Indicadores de la zonificación de la DPDU, editables' : N0 && N0.meta && N0.meta.cpua ? 'Indicadores de la ficha del CPUA, editables' : N0 && !N0.noCalc && !N0.meta.nu ? 'Parámetros del plano municipal, editables' : N0 && !N0.noCalc ? 'Parámetros de la capa provincial, editables' : 'Parámetros cargados a mano') : 'Cálculo con parámetros de la capa oficial'} hero>
       {M.normas.length > 1 && <label className="fld" style={{ marginBottom: 10 }}>
         <span>Norma aplicada (el punto cae en {M.normas.length} polígonos)</span>
         <span className="row"><select value={normaSel != null ? normaSel : M.normas.indexOf(N0)} onChange={function (e) { setNormaSel(parseInt(e.target.value, 10)); }}>
@@ -2002,6 +2069,7 @@ function CabidaCard({ M, normaSel, setNormaSel, preset, onResult }) {
       <div className="no-print" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
         <label className="chk"><input type="checkbox" checked={v.esq} onChange={set('esq')} /> Esquina</label>
         {!M.local && <label className="chk"><input type="checkbox" checked={v.cmOn} onChange={set('cmOn')} /> Centro de manzana</label>}
+        {M.city.sj && <label className="chk" title="Folleto II, 3.1.4.0: en hormigón armado la altura no supera 2 veces el lado menor de la planta"><input type="checkbox" checked={v.esb !== false} onChange={set('esb')} /> Esbeltez sísmica (altura ≤ 2 × lado menor)</label>}
         {v.cmOn && !M.local && <label className="fld" style={{ width: 150 }}><span>Línea de frente interno</span><span className="row"><input type="number" step="0.1" value={v.lfi} onChange={set('lfi')} /><span className="u">m</span></span></label>}
         <button className="btn" onClick={function () { setV(init()); }}>Restablecer detectados</button>
       </div>
@@ -2024,6 +2092,9 @@ function CabidaCard({ M, normaSel, setNormaSel, preset, onResult }) {
       {N && /CENTRO HIST/i.test(N.otras || '') && M.D.app.some(function (f) { return /CENTRO HIST/i.test(S_(f.properties.nombre_app)); }) && <div className="alert">Manzana del Centro Histórico: las alturas máximas las fija la Dirección de Planeamiento Urbano, así que esta cabida es indicativa hasta tener esa consulta.</div>}
       {det.suquia && <div className="alert">Manzana con retiro obligatorio de <b>{det.suquia} m</b> en los frentes al Río Suquía o a la Av. Costanera (Art. 9 bis, Ord. 12483). {num(v.leExtra) >= det.suquia ? 'Ya está aplicado en el cálculo.' : <button className="btn" style={{ marginLeft: 6 }} onClick={function () { setV(function (o) { return Object.assign({}, o, { leExtra: det.suquia }); }); }}>Aplicar {det.suquia} m</button>}</div>}
       {M.convenioSinParam && <div className="alert">Esta parcela está alcanzada por un convenio urbanístico ({M.convenioSinParam.ordModif}). La cabida real la fija ese convenio: el cálculo de arriba usa la zona base como referencia.</div>}
+      {N && N.hEsb != null && r && !r.error && <div className="alert">La altura la limita la esbeltez sísmica: {n2(N.hEsb)} m, el doble del lado menor de la planta (Folleto II, 3.1.4.0). Destildá la opción si el calculista la descarta.</div>}
+      {N0 && N0.meta && N0.meta.sj && N0.meta.sj.fot_min != null && <div className="alert">La DPDU fija para esta zona un FOT de {nf(N0.meta.sj.fot_min, 2)} a {nf(N0.meta.sj.fot, 2)} y no publica qué define el valor: el cálculo arranca con el máximo. Confirmá el FOT del lote con la DPDU antes de ofertar.</div>}
+      {N0 && N0.meta && N0.meta.sj && num(v.S) >= N0.meta.sj._umbralGrande && N0.meta.sj.fos_g != null && <div className="alert">Lote de 5.000 m² o más: la DPDU fija FOS {nf(N0.meta.sj.fos_g * 100)}% y FOT {N0.meta.sj.fot_g_min != null ? nf(N0.meta.sj.fot_g_min, 2) + ' a ' : ''}{nf(N0.meta.sj.fot_g, 2)}. Cargalos arriba.</div>}
       {M.local && <div className="alert">Nivel {M.city.nivel} · {M.city.nombre}: el cálculo usa solo FOS, FOT, altura, plantas y retiros de frente y fondo. No aplica retiros laterales, perfiles escalonados, premios ni excepciones del código local: verificalos con la ordenanza antes de comprometer un número.</div>}
       <p className="small muted" style={{ marginTop: 10 }}>Estimación preliminar. No descuenta patios reglamentarios, núcleos ni circulaciones; los subsuelos de cocheras no computan. No reemplaza la visación ni el certificado de uso del suelo.</p>
     </Card>
@@ -2037,7 +2108,7 @@ function ParamsLocal({ M, N0, np, setNp, onReset }) {
   const f = function (k, label, unit, step, ph) {
     return <label className="fld"><span>{label}</span><span className="row"><input type="number" inputMode="decimal" step={step || '0.01'} min="0" value={np[k] == null ? '' : np[k]} onChange={setNp(k)} placeholder={ph || ''} /><span className="u">{unit}</span></span></label>;
   };
-  const origen = meta.cpua ? 'Valores de la ficha del distrito ' + meta.zona + ' (' + meta.ord + ', Anexo 4.2).' : N0 && meta.ord === CPUA_ORD ? 'El distrito ' + meta.zona + ' no tiene ficha numérica: cargá los valores a mano.' : N0 && !meta.nu ? 'Valores del plano municipal (' + (meta.ord || 'ordenanza local') + ').' : N0 ? 'Valores de la capa provincial (' + (meta.ord || 'ordenanza local') + ').' : 'Este punto no tiene zona cargada: cargá los valores del código urbano de ' + M.city.nombre + '.';
+  const origen = meta.sj ? 'Valores de la zonificación de la DPDU para la zona ' + meta.zona + (meta.sj.fot_min != null ? ' (FOT máximo del rango ' + nf(meta.sj.fot_min, 2) + '–' + nf(meta.sj.fot, 2) + ')' : '') + '.' : meta.cpua ? 'Valores de la ficha del distrito ' + meta.zona + ' (' + meta.ord + ', Anexo 4.2).' : N0 && meta.ord === CPUA_ORD ? 'El distrito ' + meta.zona + ' no tiene ficha numérica: cargá los valores a mano.' : N0 && !meta.nu ? 'Valores del plano municipal (' + (meta.ord || 'ordenanza local') + ').' : N0 ? 'Valores de la capa provincial (' + (meta.ord || 'ordenanza local') + ').' : 'Este punto no tiene zona cargada: cargá los valores del código urbano de ' + M.city.nombre + '.';
   // Textos de la capa que no se pudieron leer como número: quedan a la vista para cargarlos a mano
   const txt = [];
   if (nu) {
@@ -2065,7 +2136,7 @@ function ParamsLocal({ M, N0, np, setNp, onReset }) {
       const m = String(x[1]).match(/href=["']([^"']+)["'][^>]*>([^<]*)/i);
       return <li key={i}><b>{x[0]} según {nu ? 'la capa' : 'el plano'}:</b> {m ? <a href={m[1]} target="_blank" rel="noopener">{S_(m[2]) || 'ver ficha'} ↗</a> : x[1]}</li>;
     })}</ul>}
-    {N0 && <button className="btn" style={{ marginTop: 8 }} onClick={onReset}>{meta.cpua ? 'Volver a los valores de la ficha' : nu ? 'Volver a los valores de la capa' : 'Volver a los valores del plano'}</button>}
+    {N0 && <button className="btn" style={{ marginTop: 8 }} onClick={onReset}>{meta.sj ? 'Volver a los valores de la DPDU' : meta.cpua ? 'Volver a los valores de la ficha' : nu ? 'Volver a los valores de la capa' : 'Volver a los valores del plano'}</button>}
   </div>;
 }
 
@@ -2114,6 +2185,65 @@ function NormaCPUACard({ M }) {
     })}
     <p className="small muted" style={{ marginTop: 10 }}>No se modelan: perímetro libre, basamento, pasajes (nota 4), FOT público, transferencia de potencial ni restricciones ANAC. Usos permitidos en la ficha de cada distrito.</p>
   </Card>;
+}
+
+/* ── Ficha de la zona (San Juan capital) ── */
+function NormaSJCard({ M }) {
+  const c = M.city, fs = M.D.sjz || [];
+  const m2 = function (x) { return x != null ? nf(x) + ' m²' : null; };
+  return <Card title="Normativa" src="DPDU · UNIDE San Juan">
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+      <span className={'niv niv-' + c.nivel}>Nivel {c.nivel} · {NIVELES[c.nivel][0]}</span>
+      <b>{c.nombre}</b><span className="small muted">· {SJ_ORD}</span>
+    </div>
+    <p className="small muted">La zona sale de la capa de zonificación de la DPDU publicada en UNIDE (copia del 30/11/2026); las alturas, de la tabla de zonificación 2014 y del Código de Edificación (Folleto III, 5.1.2.2).</p>
+    {fs.length === 0 && <div className="alert">El punto no cae en ninguna zona de Capital de la DPDU (puede ser vía pública o estar fuera de Capital). Cargá los parámetros a mano.</div>}
+    {fs.map(function (f, i) {
+      const d = f.properties;
+      return <div key={i} style={{ marginTop: 10 }}>
+        <div className="title-lote" style={{ fontSize: 16 }}>Zona {d.k}</div>
+        {d.descrip && <p className="small muted">{d.descrip}</p>}
+        {d.sin_indicadores ? <div className="alert">{d.nota}</div> : <KV items={[
+          ['FOS', nf(d.fos * 100) + '%' + (d.fos_g != null ? ' · ' + nf(d.fos_g * 100) + '% en lotes de 5.000 m² o más' : ''), true],
+          ['FOT', (d.fot_min != null ? nf(d.fot_min, 2) + ' a ' : '') + nf(d.fot, 2) + (d.fot_g != null ? ' · ' + (d.fot_g_min != null ? nf(d.fot_g_min, 2) + ' a ' : '') + nf(d.fot_g, 2) + ' en lotes de 5.000 m² o más' : ''), true],
+          ['Altura máxima', d.h != null ? n2(d.h) + ' m' + (d.pisos_max ? ' · ' + d.pisos_max + ' plantas' : '') : 'sin tope fijo: la definen FOS y FOT', true],
+          ['Lote mínimo', [d.frente ? 'frente ' + n2(d.frente) + ' m' : '', d.fondo_min ? 'fondo ' + n2(d.fondo_min) + ' m' : '', m2(d.sup_min)].filter(Boolean).join(' · ') || null, true],
+          ['Retiro de frente', d.ret_frontal ? d.ret_frontal + ' m (optativo: sobre la línea o a 3 m como mínimo, Res. 1923/63)' : null],
+          ['Norma particular', d.normativa]
+        ]} />}
+        {!d.sin_indicadores && d.fot_min != null && <div className="alert">FOT en rango: la DPDU no publica qué define el valor. La calculadora usa el máximo; confirmalo con la DPDU.</div>}
+        {d.retiro45_desde && <div className="alert info">Por encima de {d.retiro45_desde} m la fachada se retira dentro de un plano a 45° (Folleto III, 5.1.2.2). La calculadora no lo descuenta: los pisos altos pierden algo de superficie.</div>}
+        {d.nota && !d.sin_indicadores && <div className="alert info">{d.nota}</div>}
+        {M.det.S && d.sup_min && M.det.S < d.sup_min && <div className="alert">El lote ({nf(M.det.S)} m²) está por debajo del mínimo de la zona ({nf(d.sup_min)} m²). Los lotes existentes se edifican con sus medidas, salvo criterio de la autoridad (Folleto III, 5.1.3.2).</div>}
+      </div>;
+    })}
+    <ul className="refs" style={{ marginTop: 10 }}>
+      <li>El Código no exige cocheras para vivienda; solo 1 para discapacitados cada 25 en estacionamientos de edificios de uso público (Folleto IV, 2.1).</li>
+      <li>Un solo subsuelo de hasta 3,50 m y altura de piso de hasta 5 m en hormigón armado (Folleto II, 3.1.4.0).</li>
+      <li>Patios de 10 m² y 2,50 m de lado en zonas centrales (12 m² y 3 m en el resto); con muros de más de 10 m el lado crece 0,20 m por metro (Folleto III, 5.4.2.1).</li>
+      <li>En esquina se cede la ochava: triángulo con lado de 6 m (Folleto III, 4.1.5.3 y 4.1.5.4).</li>
+    </ul>
+    <p className="small" style={{ marginTop: 10 }}>Datos de la parcela en Catastro (superficie <b>pararea</b> y nomenclatura <b>parnomenclatura</b>):</p>
+    <iframe title="Parcela en el catastro de San Juan" src={sjUrlParcela(M.D.lat, M.D.lon)} style={{ width: '100%', height: 150, border: '1px solid var(--b1)', borderRadius: 8, background: '#fff' }} loading="lazy" referrerPolicy="no-referrer" />
+    <p className="small muted" style={{ marginTop: 6 }}><a href="https://servicioscatastro.sanjuan.gob.ar/DgcConsultasWeb/MapApp/DgcPublico" target="_blank" rel="noopener">Visor de Catastro ↗</a> · Catastro no permite que la herramienta lea el lote: dibujalo sobre la capa de parcelas o cargá superficie, frente y fondo a mano.</p>
+  </Card>;
+}
+
+function SanJuanOrdenanzas() {
+  const L1 = [
+    ['Res. 5580/51', 'Código de Edificación de la Provincia de San Juan, Folleto I · Prescripciones generales (trámite, permisos, documentación)'],
+    ['Res. 5580/51', 'Folleto II · Prescripciones de estabilidad (categorías de construcción, esbeltez, subsuelos)'],
+    ['Res. 5580/51', 'Folleto III · Prescripciones edilicias (zonificación, alturas, ocupación, patios, ochavas)'],
+    ['Folleto IV', 'Barreras arquitectónicas (accesibilidad, estacionamiento para discapacitados)'],
+    ['Res. 1923/63', 'Retiro de frente optativo: sobre la línea o a 3 m como mínimo'],
+    ['Res. 056-DPDU-06 y 062-DPDU-14', 'Zonificación de Capital (FOS, FOT y alturas por zona)'],
+    ['Res. 051-DOTGA-03, 106-DOTGA-03, 045-DPDU-13, 008-DPDU-15', 'Normas particulares de zonas APU, EE y DUP']
+  ];
+  return <div className="card"><div className="card-b">
+    <ol className="refs">{L1.map(function (x, i) { return <li key={i}><b>{x[0]}</b> · {x[1]}</li>; })}</ol>
+    <p className="small" style={{ marginTop: 16 }}>Mapas oficiales: <a href="https://servicioscatastro.sanjuan.gob.ar/DgcConsultasWeb/MapApp/DgcPublico" target="_blank" rel="noopener">Visor de Catastro (DGC) ↗</a> · capa de zonificación de la DPDU en <a href="https://unide.sanjuan.gob.ar/geoserver/web/" target="_blank" rel="noopener">UNIDE ↗</a></p>
+    <p className="small muted" style={{ marginTop: 8 }}>Los folletos del Código los publica la Dirección de Planeamiento y Desarrollo Urbano (DPDU).</p>
+  </div></div>;
 }
 
 /* ── Salta capital: PRAC, PIU y clasificación del suelo (IDEMSa) ── */
@@ -2241,6 +2371,7 @@ function DirectorioMuni({ prov, actual }) {
 /* ── Ficha de normativa para localidades del interior ── */
 function NormaLocalCard({ M }) {
   if (M.city.cpua) return <NormaCPUACard M={M} />;
+  if (M.city.sj) return <NormaSJCard M={M} />;
   const c = M.city, nv = NIVELES[c.nivel];
   const fs = M.D.nu || [];
   const salta = provDe(c) === 'salta';
@@ -2507,7 +2638,13 @@ function MapView({ onPick, M, overlay, active, focus, city, draw, drawPts, onDra
     if (esLocal(city)) {
       // Interior: catastro provincial y, si la localidad está en la capa provincial, su zonificación
       let ov;
-      if (provDe(city) === 'salta') {
+      if (provDe(city) === 'sanjuan') {
+        const ws = function (url, layer, extra) { return L.tileLayer.wms(url, Object.assign({ layers: layer, format: 'image/png', transparent: true, version: '1.1.1' }, extra)); };
+        ov = {
+          'Zonificación DPDU': ws(UNIDE + 'UNIDE_dpdu/wms', 'gra_DPDU_zonficacion', { opacity: 0.45, attribution: 'DPDU · UNIDE San Juan' }).addTo(map),
+          'Parcelas': ws(UNIDE + 'unide_catastro/wms', 'vw_sjuanparcelas', { minZoom: 16, opacity: 0.85, attribution: 'DGC · UNIDE San Juan' }).addTo(map)
+        };
+      } else if (provDe(city) === 'salta') {
         const F = fuenteCat(city);
         const ws = function (url, layer, extra) { return L.tileLayer.wms(url, Object.assign({ layers: layer, format: 'image/png', transparent: true, version: '1.1.1' }, extra)); };
         ov = {};
@@ -2677,6 +2814,7 @@ async function buscar(q, city) {
 
 // Georef ubica la altura sobre el eje de la calle: se toma la parcela más cercana a ese punto
 async function snapParcela(lat, lon, city) {
+  if (provDe(city) === 'sanjuan') return null;
   try {
     const F = fuenteCat(city);
     const ext = provDe(city) !== 'cordoba';
@@ -3068,13 +3206,14 @@ function SinSesion({ onReintentar }) {
 function parcelaDibujada(geom, city) {
   return { type: 'Feature', geometry: geom, properties: { Nomenclatura: '', Nro_Cuenta: '', Superficie_Tierra_Urbana: null, Estado: '', desig_oficial: '', localidad: nombreCiudad(city), _nom: 'Lote dibujado', _fuente: 'Dibujado por el usuario' } };
 }
-/* ── Selector de ciudad: la herramienta cubre solo Córdoba capital y Salta capital ── */
-const CIUDADES_APP = [CORDOBA, SALTA_CAP];
+/* ── Selector de ciudad: la herramienta cubre Córdoba capital, Salta capital y San Juan capital ── */
+const CIUDADES_APP = [CORDOBA, SALTA_CAP, SJ_CAP];
 const nombreCiudad = function (c) { return !c ? '' : c.id === 'cordoba' ? 'Córdoba capital' : c.nombre; };
 function CityPick({ onPick, onCancel, actual }) {
   const info = {
     cordoba: { cod: 'C', d: 'Ocupación (Ord. 8256), uso (8133 y 13131) y fraccionamiento (8060) del suelo, patrimonio, convenios urbanísticos y digesto municipal.', f: 'Datos de IDECOR y la Municipalidad de Córdoba' },
-    'salta:capital': { cod: 'S', d: 'Código de Planeamiento Urbano Ambiental II (Ord. 16.486): distrito, ficha de indicadores, PRAC, PIU y clasificación del suelo.', f: 'Datos de IDESA e IDEMSa' }
+    'salta:capital': { cod: 'S', d: 'Código de Planeamiento Urbano Ambiental II (Ord. 16.486): distrito, ficha de indicadores, PRAC, PIU y clasificación del suelo.', f: 'Datos de IDESA e IDEMSa' },
+    'sanjuan:capital': { cod: 'SJ', d: 'Zonificación de la DPDU (FOS, FOT y altura por zona) y Código de Edificación provincial, con la esbeltez sísmica.', f: 'Datos de la DPDU y Catastro en UNIDE' }
   };
   return <div className="city-page"><div className="city-in">
     <header className="eci-barra"><div className="eci-barra-in">
@@ -3927,7 +4066,7 @@ function App() {
 
     <div style={{ display: mapTab ? 'contents' : 'none' }}>
       <form className="sbar" onSubmit={doSearch}>
-        <input className="sin" value={q} onChange={function (e) { setQ(e.target.value); }} placeholder={provDe(city) === 'salta' ? 'Dirección en ' + city.nombre + ', matrícula catastral (14655), nomenclatura o coordenadas' : local ? 'Dirección en ' + city.nombre + ', nomenclatura provincial (16 dígitos), cuenta o coordenadas' : 'Dirección (Obispo Trejo 300), nomenclatura (04-02-065-002), cuenta o coordenadas'} aria-label="Buscar lote" />
+        <input className="sin" value={q} onChange={function (e) { setQ(e.target.value); }} placeholder={provDe(city) === 'sanjuan' ? 'Dirección en ' + city.nombre + ' o coordenadas' : provDe(city) === 'salta' ? 'Dirección en ' + city.nombre + ', matrícula catastral (14655), nomenclatura o coordenadas' : local ? 'Dirección en ' + city.nombre + ', nomenclatura provincial (16 dígitos), cuenta o coordenadas' : 'Dirección (Obispo Trejo 300), nomenclatura (04-02-065-002), cuenta o coordenadas'} aria-label="Buscar lote" />
         <button className="btn pri" type="submit" disabled={busy}>{busy ? 'Consultando…' : 'Buscar'}</button>
         {overlay && <span className="tag tag-ac" style={{ cursor: 'pointer' }} onClick={function () { setOverlay(null); }} title="Quitar resaltado">{overlay.label} en el mapa ✕</span>}
         <span className="shint">o tocá el lote en el mapa</span>
@@ -3946,15 +4085,15 @@ function App() {
             </div>
           </div></div>}
           {err && <div className="alert" style={{ marginTop: 0, marginBottom: 10 }}>{err}{retry && !busy && <div style={{ marginTop: 8 }}><button className="btn pri" onClick={function () { pick(retry.lat, retry.lon, true); }}>Reintentar</button></div>}</div>}
-          {busy && <div className="ld"><div className="sp" /><span>{local ? 'Consultando catastro y normativa de ' + (provDe(city) === 'salta' ? 'IDESA e IDEMSa' : 'IDECOR') + '…' : 'Consultando 23 capas de IDECOR para este punto…'}</span></div>}
+          {busy && <div className="ld"><div className="sp" /><span>{local ? 'Consultando catastro y normativa de ' + (provDe(city) === 'salta' ? 'IDESA e IDEMSa' : provDe(city) === 'sanjuan' ? 'San Juan' : 'IDECOR') + '…' : 'Consultando 23 capas de IDECOR para este punto…'}</span></div>}
           {!M && !busy && local && <div className="card"><div className="empty">
             <h2>{city.nombre}</h2>
             <p><span className={'niv niv-' + city.nivel}>Nivel {city.nivel} · {NIVELES[city.nivel][0]}</span></p>
-            <p style={{ marginTop: 8 }}>{city.cpua ? 'Distrito automático desde la capa municipal e indicadores de la ficha del CPUA 2025, editables.' : NIVELES[city.nivel][1]}</p>
+            <p style={{ marginTop: 8 }}>{city.sj ? 'Zona automática desde la capa de la DPDU, con FOS, FOT y altura, editables. El lote se dibuja sobre la capa de parcelas de Catastro.' : city.cpua ? 'Distrito automático desde la capa municipal e indicadores de la ficha del CPUA 2025, editables.' : NIVELES[city.nivel][1]}</p>
             <div className="steps">
-              <div><b>1</b><span>Buscá la dirección, {provDe(city) === 'salta' ? 'la matrícula catastral o la nomenclatura de IDESA' : 'la nomenclatura provincial o la cuenta'}, o tocá el lote en el mapa.</span></div>
-              <div><b>2</b><span>La ficha trae el lote del catastro provincial{city.cpua ? ' y el distrito del CPUA con sus indicadores' : city.nivel >= 2 ? ' y la zona con FOS, FOT y altura de la capa provincial' : ''}.</span></div>
-              <div><b>3</b><span>{city.cpua ? 'Revisá las notas del distrito (PRAC en el Área Centro, sectores especiales) antes de usar la cifra.' : city.nivel >= 2 ? 'Revisá los parámetros contra la ordenanza (' + city.ord + ') y completá retiros y plantas.' : 'Cargá FOS, FOT, altura y retiros del código urbano local para calcular la cabida.'}</span></div>
+              <div><b>1</b><span>Buscá la dirección, {provDe(city) === 'sanjuan' ? 'las coordenadas' : provDe(city) === 'salta' ? 'la matrícula catastral o la nomenclatura de IDESA' : 'la nomenclatura provincial o la cuenta'}, o tocá el lote en el mapa.</span></div>
+              <div><b>2</b><span>{city.sj ? 'La ficha trae la zona con FOS, FOT y altura. Dibujá el lote sobre el contorno de la parcela para tener superficie, frente y fondo' : 'La ficha trae el lote del catastro provincial'}{city.sj ? '' : city.cpua ? ' y el distrito del CPUA con sus indicadores' : city.nivel >= 2 ? ' y la zona con FOS, FOT y altura de la capa provincial' : ''}.</span></div>
+              <div><b>3</b><span>{city.sj ? 'Confirmá el FOT del rango con la DPDU y revisá la esbeltez sísmica antes de usar la cifra.' : city.cpua ? 'Revisá las notas del distrito (PRAC en el Área Centro, sectores especiales) antes de usar la cifra.' : city.nivel >= 2 ? 'Revisá los parámetros contra la ordenanza (' + city.ord + ') y completá retiros y plantas.' : 'Cargá FOS, FOT, altura y retiros del código urbano local para calcular la cabida.'}</span></div>
             </div>
           </div></div>}
           {!M && !busy && !local && <div className="card"><div className="empty">
@@ -4003,9 +4142,9 @@ function App() {
     </div>
 
     {tab === 'ord' && local && <div className="page"><div className="page-in">
-      <h1 className="title-lote" style={{ fontSize: 20 }}>Normativa urbana de {city.cpua ? nombreCiudad(city) : provInfo(provDe(city)).nombre}</h1>
-      <p className="sub" style={{ marginBottom: 14 }}>{city.cpua ? 'Código urbano, código de edificación y ordenanzas especiales que se usan en la ficha, con su enlace oficial y quién lo publica.' : 'Planos y ordenanzas de uso, ocupación y fraccionamiento del suelo, con enlace al texto oficial. ' + city.nombre + ' aparece primero.'}</p>
-      {city.cpua ? <SaltaOrdenanzas /> : <DirectorioMuni prov={provDe(city)} actual={city} />}
+      <h1 className="title-lote" style={{ fontSize: 20 }}>Normativa urbana de {city.cpua || city.sj ? nombreCiudad(city) : provInfo(provDe(city)).nombre}</h1>
+      <p className="sub" style={{ marginBottom: 14 }}>{city.sj ? 'Código de Edificación provincial y resoluciones de zonificación que se usan en la ficha.' : city.cpua ? 'Código urbano, código de edificación y ordenanzas especiales que se usan en la ficha, con su enlace oficial y quién lo publica.' : 'Planos y ordenanzas de uso, ocupación y fraccionamiento del suelo, con enlace al texto oficial. ' + city.nombre + ' aparece primero.'}</p>
+      {city.sj ? <SanJuanOrdenanzas /> : city.cpua ? <SaltaOrdenanzas /> : <DirectorioMuni prov={provDe(city)} actual={city} />}
     </div></div>}
     {tab === 'ord' && !local && <div className="page"><div className="page-in">
       <h1 className="title-lote" style={{ fontSize: 20 }}>Ordenanzas que impactan en la ciudad</h1>
