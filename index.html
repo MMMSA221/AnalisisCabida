@@ -6,7 +6,7 @@
 <title>Análisis de Cabida</title>
 <meta name="description" content="Normativa urbana y cabida máxima por lote en Córdoba capital, Salta capital y San Juan capital, con datos oficiales consultados en vivo."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Urbanist:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Urbanist:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 3h20l3 3v20l-3 3H6l-3-3V6z' fill='%2328283D'/><path d='M6 3h10v13H3V6z' fill='%23FB7520'/></svg>"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -430,6 +430,154 @@ ol.ords .sinlink{font-size:12.5px;color:var(--c2)}
   .hdr .seg button{padding:0 8px;font-size:14px;flex:0 0 auto;min-height:44px}
   .shint{display:none}
 }
+/* ═══════════════════════════════════════════════════════════════════
+   Visor 2026 · estructura tipo Salta3D con la identidad ECIPSA
+   El mapa ocupa toda la pantalla; buscador y ficha flotan encima en paneles de vidrio.
+   Tema oscuro por defecto (navy ECIPSA), claro opcional. Naranja solo para la acción y la parcela.
+   Cifras en JetBrains Mono, títulos en Urbanist (Gilroy web), texto en Open Sans.
+   ═══════════════════════════════════════════════════════════════════ */
+:root,:root[data-theme="dark"]{
+  --navy:#28283D;--navy-9:#111120;--navy-8:#181829;--navy-7:#202036;--navy-6:#2E2E47;
+  --naranja:#FB7520;--naranja-osc:#C9530A;--naranja-cl:#FF9A55;
+  --bg:#111120;--bg1:rgba(255,255,255,.04);--bg2:#202036;--el:rgba(46,46,71,.55);
+  --glass:rgba(24,24,41,.86);--glass-b:rgba(255,255,255,.09);--glass-h:rgba(40,40,61,.6);
+  --c0:#F4F4F7;--c1:#CDCDD8;--c2:#9C9CB2;
+  --b0:rgba(255,255,255,.10);--b1:rgba(255,255,255,.06);--bf:rgba(255,255,255,.28);
+  --ac:#FB7520;--ac2:#FF9A55;--acbg:rgba(251,117,32,.15);
+  --ok:#34D399;--okbg:rgba(16,185,129,.14);--err:#FB7185;--errbg:rgba(225,29,72,.16);--warn:#FBBF24;--warnbg:rgba(245,158,11,.14);
+  --floor:rgba(251,117,32,.28);--floor2:rgba(251,117,32,.09);
+  --shg:0 16px 40px -10px rgba(0,0,0,.65);--shm:0 8px 24px rgba(0,0,0,.45);
+  --fm:'JetBrains Mono',ui-monospace,monospace;--r:8px;--rl:12px;--pw:min(580px,44vw);--hh:60px;
+  color-scheme:dark}
+:root[data-theme="light"]{
+  --bg:#ECEEF3;--bg1:rgba(40,40,61,.04);--bg2:#E2E4EB;--el:rgba(255,255,255,.7);
+  --glass:rgba(255,255,255,.92);--glass-b:rgba(40,40,61,.10);--glass-h:rgba(246,246,246,.9);
+  --c0:#28283D;--c1:#575756;--c2:#6f6f7a;
+  --b0:rgba(40,40,61,.14);--b1:rgba(40,40,61,.08);--bf:rgba(40,40,61,.45);
+  --ac:#C2560E;--ac2:#A8480A;--acbg:rgba(251,117,32,.12);
+  --ok:#1d6b34;--okbg:rgba(29,107,52,.09);--err:#a3261f;--errbg:rgba(163,38,31,.08);--warn:#9a5b00;--warnbg:rgba(154,91,0,.09);
+  --shg:0 16px 36px -10px rgba(40,40,61,.28);--shm:0 8px 24px rgba(40,40,61,.14);color-scheme:light}
+body{background:var(--bg);color:var(--c1)}
+#root{position:relative}
+.mono,.kv dd.mono{font-family:var(--ff);font-variant-numeric:tabular-nums}
+table.t td{font-family:var(--fm);font-size:.94em;font-variant-numeric:tabular-nums}
+table.t td:first-child,table.t td:last-child{font-family:var(--ff);font-size:1em}
+
+/* Barra superior: vidrio navy */
+.hdr{background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-bottom:1px solid var(--glass-b)}
+@media(min-width:901px){.hdr{min-height:var(--hh);height:var(--hh)}.seg button{min-height:var(--hh)}}
+@media(max-width:900px){.hdr{height:auto}.sbar{background:var(--glass);border-bottom:1px solid var(--glass-b)}}
+.seg button.on{color:var(--c0);border-bottom-color:var(--naranja)}
+.city-chip{border-color:var(--glass-b);background:var(--bg1)}
+.ubtn{background:var(--bg1);border-color:var(--glass-b)}
+:root[data-theme="dark"] .avatar{background:var(--navy-6)}
+.btn-i:hover{background:var(--bg1)}
+
+/* Botones y campos sobre vidrio */
+.btn{border-radius:var(--r);border-color:var(--bf);color:var(--c0);background:transparent}
+.btn:hover{border-color:var(--c0);background:var(--bg1)}
+.btn.pri{box-shadow:0 0 14px -4px rgba(251,117,32,.55)}
+.pill{border-color:var(--b0)}
+.pill.on{background:var(--naranja);border-color:var(--naranja);color:#fff}
+.fld .row,.sin,textarea.note,.empsel{background:rgba(0,0,0,.18);border-color:var(--b0);color:var(--c0)}
+:root[data-theme="light"] .fld .row,:root[data-theme="light"] .sin,:root[data-theme="light"] textarea.note,:root[data-theme="light"] .empsel{background:#fff;border-color:var(--bf)}
+.fld select option{background:var(--navy-8);color:var(--c0)}
+:root[data-theme="light"] .fld select option{background:#fff;color:var(--c0)}
+
+/* Tarjetas dentro del panel */
+.card{background:var(--el);border:1px solid var(--glass-b);border-radius:10px}
+.card-h{border-bottom-color:var(--b1)}
+.card.hero{border-top:2px solid var(--naranja)}
+.alert{border-radius:0 var(--r) var(--r) 0;color:var(--c0)}
+.alert.info{border-color:var(--c2);background:var(--bg1)}
+.tw,.corte{background:rgba(0,0,0,.12);border-color:var(--b0)}
+:root[data-theme="light"] .tw,:root[data-theme="light"] .corte{background:#fff}
+table.t th{border-bottom-color:var(--b0)}
+.metric .v,.stat .v{font-family:var(--fm);font-weight:600;font-size:17px;letter-spacing:-.01em}
+.big{font-family:var(--fm);font-weight:700;letter-spacing:-.03em}
+.rotulo-lote{background:var(--el);border-color:var(--glass-b);border-radius:var(--rl)}
+.rc{border-left-color:var(--b0)}
+.rc-cab{background:linear-gradient(135deg,rgba(251,117,32,.16),rgba(251,117,32,.04))}
+.rc-cab:hover{background:var(--acbg)}
+.rc-cab .num{font-family:var(--fm);font-weight:700;color:var(--c0)}
+.rc-cab .num em{color:var(--naranja-cl)}
+:root[data-theme="light"] .rc-cab .num em{color:var(--ac)}
+.tag{border-radius:999px}
+.sres{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--glass-b);border-radius:var(--rl)}
+.sres button{color:var(--c0);border-bottom-color:var(--b1)}
+.modal{background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-b);border-radius:var(--rl);box-shadow:var(--shg)}
+.modal-bg{background:rgba(10,10,20,.6)}
+.udrop{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-color:var(--glass-b)}
+
+/* Mapa: base oscura en tema oscuro (el satélite queda como es) */
+.leaflet-container{background:var(--bg2)}
+:root[data-theme="dark"] .leaflet-tile-pane .base-tile{filter:invert(1) hue-rotate(180deg) brightness(.86) contrast(.92) saturate(.6)}
+.leaflet-bar a,.leaflet-control-layers,.leaflet-control-scale-line{background:var(--glass)!important;color:var(--c0)!important;border-color:var(--glass-b)!important;backdrop-filter:blur(12px)}
+.leaflet-bar{border:1px solid var(--glass-b)!important;box-shadow:var(--shm)!important;border-radius:var(--r)!important;overflow:hidden}
+.leaflet-control-layers{box-shadow:var(--shm)!important;border:1px solid var(--glass-b)!important}
+.leaflet-control-layers-expanded{color:var(--c0)}
+.leaflet-control-attribution{background:var(--glass)!important;color:var(--c2)!important;border-radius:var(--r) 0 0 0}
+.leaflet-control-attribution a{color:var(--c1)!important}
+.maphint{background:var(--glass);border-color:var(--glass-b);color:var(--c1);border-radius:999px;backdrop-filter:blur(12px)}
+.leaflet-tooltip.calle{background:var(--glass);color:var(--c0)}
+
+/* Escritorio: mapa a pantalla completa, buscador y ficha flotando */
+@media(min-width:901px){
+  .main{position:relative;display:block;flex:1;min-height:0}
+  .mapwrap{position:absolute;inset:0;border:0}
+  .panel{position:absolute;top:12px;right:12px;bottom:12px;width:var(--pw);z-index:900;padding:16px 16px 40px;background:var(--glass);backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);border:1px solid var(--glass-b);border-radius:14px;box-shadow:var(--shg);transition:transform .22s ease-out,opacity .22s ease-out}
+  .sbar{position:absolute;top:calc(var(--hh) + 12px);left:12px;z-index:1000;width:min(640px,calc(100vw - var(--pw) - 48px));background:var(--glass);backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);border:1px solid var(--glass-b);border-radius:14px;box-shadow:var(--shg);padding:8px 8px 8px 10px}
+  .sbar .sin{max-width:none;border:0;background:transparent;min-height:38px;font-size:14.5px}
+  .sbar .sin:focus{box-shadow:none}
+  .sbar .shint{display:none}
+  .sres{left:0;right:0;top:calc(100% + 8px);max-width:none}
+  .leaflet-top.leaflet-left{top:76px}
+  .leaflet-right{right:calc(var(--pw) + 24px)}
+  .main.pmin .panel{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+  .main.pmin .leaflet-right{right:0}
+  .main.pmin ~ .sbar,.pmin-sbar{width:min(640px,calc(100vw - 96px))}
+  .ptoggle{position:absolute;top:24px;right:calc(var(--pw) + 12px);z-index:950;transform:translateX(50%);width:28px;height:44px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--c0);cursor:pointer;box-shadow:var(--shm);backdrop-filter:blur(12px);font-size:13px;display:flex;align-items:center;justify-content:center;transition:right .22s ease-out}
+  .main.pmin .ptoggle{right:72px;transform:none;width:auto;padding:0 14px;gap:6px;font-family:var(--ff);font-weight:600;font-size:13px}
+}
+@media(max-width:900px){.ptoggle{display:none}.panel{background:var(--bg)}}
+
+/* Páginas (ordenanzas, cartera) y pantalla de ciudades */
+.page{background:var(--bg)}
+.city-page{background:radial-gradient(1200px 600px at 75% -10%,rgba(251,117,32,.10),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(46,46,71,.9),transparent 60%),var(--bg)}
+.city-in .eci-barra{background:transparent;border-bottom:1px solid var(--glass-b)}
+.lamina button{border-radius:var(--rl);padding:22px 16px}
+.lamina button:hover{background:var(--bg1)}
+.indice{border-top-color:var(--b0)}
+.lamina{border-bottom-color:var(--b0)}
+.lamina .abrir{border-color:var(--bf)}
+.cab-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:center;margin:0 0 44px}
+.cab-hero svg{width:clamp(120px,16vw,190px);height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.35))}
+.cab-hero .ttl{font-family:var(--ft);font-weight:800;font-size:clamp(44px,7.5vw,92px);line-height:.95;letter-spacing:-.03em;color:var(--c0)}
+.cab-hero .ttl b{color:var(--naranja);font-weight:800}
+.cab-hero .por{font-family:var(--ft);font-weight:700;font-size:clamp(16px,2vw,22px);color:var(--c1);margin-top:10px}
+.cab-hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.cab-hero .chips span{font-size:12.5px;font-weight:600;color:var(--c1);border:1px solid var(--glass-b);background:var(--bg1);border-radius:999px;padding:5px 12px}
+@media(max-width:640px){.cab-hero{grid-template-columns:1fr;gap:18px}.cab-hero svg{width:110px}}
+@media(prefers-reduced-motion:no-preference){.cab-hero .p1{animation:capa 3.2s ease-in-out infinite alternate}.cab-hero .p3{animation:capa 3.2s ease-in-out infinite alternate-reverse}}
+@keyframes capa{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+
+/* Comparador A/B */
+.cmp-modal{max-width:880px;max-height:calc(100vh - 32px);overflow-y:auto}
+.cmp-t td{white-space:normal;text-align:left!important;font-family:var(--ff)!important;font-size:13px!important}
+.cmp-t td.d{font-family:var(--fm);color:var(--c2);white-space:nowrap}
+.cmp-t tr.hl td{background:var(--acbg);font-weight:700}
+.cmp-t th{text-align:left!important}
+.ab{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:var(--naranja);color:#fff;font-family:var(--fm);font-weight:700;font-size:11px;margin-right:4px}
+.ab.b{background:var(--c0);color:var(--bg)}
+@media print{
+  body.cmp-open .hdr,body.cmp-open .sbar,body.cmp-open .main,body.cmp-open .page{display:none!important}
+  body.cmp-open .modal-bg.cmp{display:block!important;position:static;background:none;padding:0}
+  body.cmp-open .cmp-modal{max-width:none;max-height:none;box-shadow:none;border:0;background:#fff;color:#000;backdrop-filter:none}
+  .panel{position:static!important;background:#fff!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+  .card,.rotulo-lote{background:#fff!important}
+}
+.modal-row+.modal-row{border-top:1px dashed var(--b0);padding-top:10px}
+.cab-hero + h1{font-size:clamp(24px,3vw,32px)!important;margin-bottom:6px!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
 </style>
 </head>
@@ -1135,7 +1283,7 @@ const BASES = {
   osm: ['Calles (OSM)', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap', 19],
   sat: ['Satélite', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Esri World Imagery', 19]
 };
-function baseLayer(k) { const b = BASES[k]; return L.tileLayer(b[1], { maxZoom: 20, maxNativeZoom: b[3], attribution: b[2] }); }
+function baseLayer(k) { const b = BASES[k]; return L.tileLayer(b[1], { maxZoom: 20, maxNativeZoom: b[3], attribution: b[2], className: k === 'sat' ? '' : 'base-tile' }); }
 
 /* ═══════ Ciudades y niveles ═══════
    Nivel 3: código urbano programado (solo Córdoba capital).
@@ -1207,12 +1355,12 @@ const NIVEL1 = [
    El servidor municipal no aplica filtros espaciales a su capa de catastro, por eso las parcelas salen siempre de IDESA. */
 const SALTA_PROV = 'https://geoportal.salta.gob.ar/geoserver/ows';
 const SALTA_MUNI = 'https://geocloud.municipalidadsalta.gob.ar/geoserver/';
-const CPUA_LAYER = 'public:Zonificacion_CPUA2025_CGO_15102025';
+const CPUA_LAYER = 'public:cpua_zonificacion_20251015';
 // Otras capas de IDEMSa que se consultan en Salta capital (siempre por intersección con el punto, nunca DWITHIN en grados)
 const SALTA_CAPAS = [
-  { k: 'prac', l: 'public:codigo_prac', t: 'Protección patrimonial PRAC', ord: 'PRAC · Plan Regulador de Área Centro' },
-  { k: 'piu', l: 'public:PIU', t: 'Proyecto de Intervención Urbana (PIU)', ord: 'CPUA 2025 (Ord. 16.486)' },
-  { k: 'clasif', l: 'public:clasificacion_usos', t: 'Clasificación del suelo', ord: 'CPUA 2025 (Ord. 16.486)' }
+  { k: 'prac', l: 'public:cpua_prac_2022', t: 'Protección patrimonial PRAC', ord: 'PRAC · Plan Regulador de Área Centro' },
+  { k: 'piu', l: 'public:cpua_piu', t: 'Proyecto de Intervención Urbana (PIU)', ord: 'CPUA 2025 (Ord. 16.486)' },
+  { k: 'puc', l: 'public:cpua_puc_2025', t: 'Perímetro Urbano Consolidado (PUC)', ord: 'CPUA 2025 (Ord. 16.486)' }
 ];
 const PROVINCIAS = [
   { id: 'cordoba', nombre: 'Córdoba', georef: 'Córdoba', fuente: 'IDECOR', desc: 'Córdoba capital con el código completo, 41 localidades con zona automática y el catastro de toda la provincia.' },
@@ -1255,6 +1403,51 @@ function sjUrlParcela(lat, lon) {
     [lon - d, lat - d, lon + d, lat + d].map(function (x) { return x.toFixed(7); }).join(',') + '&width=101&height=101&x=50&y=50&info_format=text/html&feature_count=1';
 }
 // Fuente de catastro según la ciudad
+/* ═══════ Salta3D · Municipalidad de la Ciudad de Salta ═══════
+   La parcela con su norma, PRAC, afectaciones, valores del suelo, obras y PH llega de la API de Salta3D a través del
+   proxy de Herramientas (supabase/functions/salta3d): la API solo responde a su propio sitio. Si el proxy no está
+   desplegado, el régimen por distrito, los usos y las zonas TPC salen de la copia data/salta3d.json
+   (tools/armar_salta3d.py) y la parcela, del catastro de IDESA como antes. */
+let S3D_P = null, S3D_OFF = false;
+const S3D_WEB = 'https://geocloud.municipalidadsalta.gob.ar/salta3d-v2/';
+function s3dBase() { return (window.ECI && ECI.SALTA3D) || (SB_URL + '/functions/v1/salta3d'); }
+// Devuelve el JSON de Salta3D ({ success, data }) o null si el proxy no está disponible (se deja de intentar en la sesión)
+async function s3dGet(path, ms) {
+  if (S3D_OFF) return null;
+  const ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms || 9000);
+  try {
+    const r = await fetch(s3dBase() + path, { signal: ctl.signal });
+    let j = null; try { j = await r.json(); } catch (e) { }
+    if (!j || typeof j.success !== 'boolean') { S3D_OFF = true; return null; }
+    return j;
+  } catch (e) { if (!(e && e.name === 'AbortError')) S3D_OFF = true; return null; }
+  finally { clearTimeout(t); }
+}
+const s3dKey = function (d) { return S_(d).toUpperCase().replace(/[\s_]+/g, ' ').trim(); };
+function s3dDatos() {
+  if (!S3D_P) S3D_P = fetch('data/salta3d.json', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' en data/salta3d.json'); return r.json(); })
+    .then(function (R) {
+      R.por = {};
+      R.regimen.forEach(function (x) { const k = s3dKey(x.distrito); (R.por[k] = R.por[k] || []).push(x); });
+      // Filas repetidas sin modalidad (la API trae la general además de las modalidades): se deja una por combinación
+      Object.keys(R.por).forEach(function (k) {
+        const vistos = {};
+        R.por[k] = R.por[k].filter(function (x) { const id = [x.modalidad || '', x.fos, x.fot_privado, x.h_fot_priv, x.especificidad || ''].join('|'); if (vistos[id]) return false; vistos[id] = 1; return true; });
+        if (R.por[k].length > 1) R.por[k] = R.por[k].filter(function (x) { return x.modalidad || !R.por[k].some(function (y) { return y.modalidad && y.fos === x.fos && y.fot_privado === x.fot_privado && y.h_fot_priv === x.h_fot_priv; }); });
+      });
+      // Primero el caso base (parcela individual o régimen general), después CUM y CLE
+      const ORD = { INDIVIDUAL: 0, '': 1, CUM: 2, CLE: 3 };
+      Object.keys(R.por).forEach(function (k) { R.por[k].sort(function (a, b) { const oa = ORD[a.modalidad || ''], ob = ORD[b.modalidad || '']; return (oa == null ? 1 : oa) - (ob == null ? 1 : ob); }); });
+      R.zonas = {}; (R.tpc || []).forEach(function (z) { R.zonas[z.zona] = z; });
+      return R;
+    })
+    .catch(function (e) { S3D_P = null; throw e; });
+  return S3D_P;
+}
+// Régimen de Salta3D con el mismo formato que la API (la parcela en vivo trae los campos ya resueltos)
+function s3dFilas(R, distrito) { return (R && R.por[s3dKey(distrito)]) || []; }
+const MODALIDAD = { CUM: 'Conjunto de Usos Mixtos (CUM)', CLE: 'Conjunto Logístico Empresarial (CLE)', INDIVIDUAL: 'Parcela individual' };
 function fuenteCat(city) {
   if (provDe(city) === 'sanjuan') return { base: null, wms: UNIDE + 'unide_catastro/wms', par: 'vw_sjuanparcelas', mz: null, attr: 'DGC · UNIDE San Juan' };
   if (provDe(city) === 'salta') return { base: SALTA_PROV, wms: SALTA_PROV, par: 'geonode:fc_parcelas_v20', mz: 'geonode:fc_manzanas_019c30b98c9a99292937c6ecf2acb025', attr: 'IDESA · Provincia de Salta' };
@@ -1373,7 +1566,10 @@ async function consultar(lat, lon, city) {
     parcela: () => wfs(F.par, I, { base: F.base, count: 1 }),
     manzana: () => wfs(F.mz, I, { base: F.base, count: 1 }),
     vecinas: () => wfs(F.mz, bb, { base: F.base, count: 80 }),
-    cpua: () => city && city.cpua ? wfs(CPUA_LAYER, I, { base: SALTA_MUNI + 'wfs', props: 'DISTRITO,DISTRITO_APP,FOS,FOT_PRIVADO,ALTURA_M' }) : Promise.resolve([])
+    cpua: () => city && city.cpua ? wfs(CPUA_LAYER, I, { base: SALTA_MUNI + 'wfs', props: 'DISTRITO,FOS,FOT_PRIVADO,ALTURA_M' }) : Promise.resolve([]),
+    // Salta3D: régimen copiado (siempre) y parcela en vivo (si el proxy está desplegado)
+    s3dR: () => city && city.cpua ? s3dDatos().then(function (R) { return [R]; }) : Promise.resolve([]),
+    s3dP: () => city && city.cpua ? s3dGet('/parcelas/coordenadas?lng=' + lon.toFixed(7) + '&lat=' + lat.toFixed(7)).then(function (j) { return j && j.success && j.data ? [j.data] : []; }) : Promise.resolve([])
   } : local ? {
     parcela: () => wfs('parcelas', I, { count: 1 }),
     manzana: () => wfs('manzana', I, { count: 1 }),
@@ -1436,6 +1632,7 @@ async function consultar(lat, lon, city) {
   const failed = Object.keys(D.errors);
   if (failed.length) await run(failed);
   if (salta) normSalta(D, city);
+  if (salta) await completarSalta3D(D, city);
   // Respaldo: si la capa provincial no trae el lote, se usa el catastro municipal publicado en IDECOR.
   // En Córdoba capital se activa cuando data/municipios.json trae la capa de parcelas municipales de la ciudad ("parcelas": {...}).
   if (!salta && !D.parcela.length && !mc && !local && !MUNI) await esperarMuni();
@@ -1474,6 +1671,30 @@ function normSalta(D, city) {
   });
   const mzNom = function (f) { const p = f.properties; p.nomenclatura = S_(p.cod_manzan) || S_(p.nomenclatura) || String(f.id || ''); };
   D.manzana.forEach(mzNom); D.vecinas.forEach(mzNom);
+}
+// Suma lo que trae Salta3D: distrito exacto de la parcela (incluye sectores como CC4-SL o RM1-Convenio),
+// polígono si IDESA no trae el lote, y obras y propiedad horizontal por catastro
+async function completarSalta3D(D, city) {
+  D.s3dR = (D.s3dR && D.s3dR[0]) || null;
+  D.s3d = (D.s3dP && D.s3dP[0]) || null;
+  delete D.s3dP;
+  const P = D.s3d;
+  if (!P) return;
+  const capa = D.cpua && D.cpua[0] ? S_(D.cpua[0].properties.DISTRITO) : '';
+  const ds = (P.distritos_afectados && P.distritos_afectados.length ? P.distritos_afectados : [P.distrito_cpua]).filter(Boolean);
+  if (ds.length) D.cpua = ds.map(function (d) { return { properties: { DISTRITO: d, _capa: capa, _s3d: true } }; });
+  if (!D.parcela.length && P.geojson) {
+    const sup = E.num(P.superficie_terreno);
+    D.parcela = [{ type: 'Feature', geometry: P.geojson, properties: {
+      Nomenclatura: S_(P.smp), Nro_Cuenta: P.catastro ? String(P.catastro) : '', Superficie_Tierra_Urbana: sup && sup > 0 ? sup : null,
+      desig_oficial: S_(P.direccion), localidad: city.nombre, _nom: P.catastro ? 'Catastro ' + P.catastro : 'Parcela ' + S_(P.smp), _fuente: 'Salta3D'
+    } }];
+  }
+  if (P.catastro) {
+    const r = await Promise.all([s3dGet('/parcelas/' + P.catastro + '/obras'), s3dGet('/parcelas/' + P.catastro + '/ph')]);
+    D.s3dObras = r[0] && r[0].success ? (r[0].data || []) : null;
+    D.s3dPH = r[1] && r[1].success ? r[1].data : null;
+  }
 }
 function servidorDe(city) { return provDe(city) === 'salta' ? 'El servidor de IDESA / IDEMSa' : provDe(city) === 'sanjuan' ? 'La zonificación de San Juan' : 'El servidor de IDECOR'; }
 function fuenteTxt(city) {
@@ -1625,13 +1846,13 @@ const CPUA = {
   CC1: { sup: 300, fr: 10, fot: 6.3, fotPub: 1.4, fos: 0.7, jardin: 0, fondo: 'H', h: 27, hPub: 33, nota: 'Sobre Av. Belgrano (Sarmiento a Luis Burela): retiro de jardín de 3 m y basamento mínimo de 5 m (nota *11). En Av. Belgrano de Sarmiento a pasaje Castro la altura máxima es 18 m (nota *5).' },
   CC2: { sup: 300, fr: 10, fot: 1.4, fos: 0.7, jardin: 0, fondo: 'H', h: 7.5, nota: 'Sin perímetro libre. Contra el eje medianero de fondo se admiten en PB quinchos, lavaderos y servicios (nota *10).' },
   CC3: { sup: 400, fr: 10, fot: 5.4, fotPub: 1.2, fos: 0.6, jardin: 0, fondo: 'H', h: 27, hPub: 33 },
-  CC4: { sup: 400, fr: 10, fot: 3.6, fotPub: 1.2, fos: 0.6, jardin: 0, fondo: 'H', h: 19, hPub: 24, nota: 'El cuadro general del Anexo 4.1 dice 18 m y la ficha del distrito 19 m: se usó la ficha. En CC4 San Luis (al sur del Río Arenales y al oeste del FFCC) rigen otros indicadores: 2.500 m², FOT 2,1, FOS 0,5, retiros 5 m de jardín y 6 m laterales.' },
+  CC4: { sup: 400, fr: 10, fot: 3.6, fotPub: 1.2, fos: 0.6, jardin: 0, fondo: 'H', h: 19, hPub: 24, nota: 'El cuadro general del Anexo 4.1 dice 18 m y la ficha del distrito 19 m. En CC4 San Luis (al sur del Río Arenales y al oeste del FFCC) rigen otros indicadores: 2.500 m², FOT 2,1, FOS 0,5, retiros 5 m de jardín y 6 m laterales.' },
   CC5: { sup: 300, fr: 10, fot: 3.0, fotPub: 1.2, fos: 0.6, jardin: 0, fondo: 'H', h: 15, hPub: 21, nota: 'La ficha trae una segunda fila para un sector del distrito (600 m², FOT 1,8, jardín 5 m, fondo 4 m, 9 m de altura): verificar en qué sector cae el lote.' },
   CC6: { sup: 300, fr: 10, fot: 6.3, fotPub: 1.4, fos: 0.7, jardin: 0, fondo: 'H', h: 27, hPub: 33 },
   AC1: { sup: 300, fr: 10, fot: 4.1, fos: 0.7, jardin: 0, fondo: 'H', h: 21, prac: true },
   AC2: { sup: 300, fr: 10, fot: 3.0, fos: 0.7, jardin: 0, fondo: 'H', h: 15, prac: true },
   AC3: { sup: 300, fr: 10, fot: 2.4, fos: 0.7, jardin: 0, fondo: 'H', h: 12, prac: true },
-  AC4: { sup: 300, fr: 10, fot: 1.1, fos: 0.55, jardin: 3, fondo: 3, h: 7.5, prac: true, nota: 'El cuadro general dice FOT 1,4 y FOS 0,7; la ficha del distrito, FOT 1,1 y FOS 0,55: se usó la ficha.' }
+  AC4: { sup: 300, fr: 10, fot: 1.1, fos: 0.55, jardin: 3, fondo: 3, h: 7.5, prac: true, nota: 'El cuadro general dice FOT 1,4 y FOS 0,7; la ficha del distrito, FOT 1,1 y FOS 0,55.' }
 };
 const CPUA_ORD = 'CPUA 2025 (Ord. 16.486)';
 // Normativa de Salta capital con su enlace oficial y quién lo publica
@@ -1669,10 +1890,52 @@ function cpuaSinTabla(d) {
   if (/^(M8|RSO|RM$|RB|NC|MC)/.test(k)) return 'Distrito del Acceso Este: se rige por el Convenio Urbanístico Ord. 16.330/24.';
   return 'Este distrito no tiene ficha de indicadores en el Anexo 4.2.';
 }
-function normaCPUA(p) {
+// Norma de Salta capital. Manda lo que publica Salta3D (Municipalidad); si la ficha del distrito del Anexo 4.2 dice otra
+// cosa, se avisa con las dos fuentes. Un distrito con modalidades (DSA: parcela individual, CUM, CLE) da una norma por modalidad.
+function normaCPUA(p, R, live) {
   const d = S_(p.DISTRITO) || S_(p.DISTRITO_APP);
-  const t = CPUA[cpuaClave(d)];
-  const meta = { zona: d, ord: CPUA_ORD, cpua: t || null, fondoH: !!(t && t.fondo === 'H'), fondoEsq: true };
+  const k = s3dKey(d);
+  const t = cpuaClave(d) === k ? CPUA[k] : null; // ficha del Anexo 4.2 (solo para el distrito base, no para "-SL" o "-Convenio")
+  const filas = s3dFilas(R, d);
+  if (!filas.length) return [normaFicha(d, t)];
+  return filas.map(function (x) {
+    const mod = x.modalidad && x.modalidad !== d ? x.modalidad : '';
+    const coef = x.r_fondo_coef;
+    const fondoH = coef != null && coef > 0 && coef < 1;
+    const h0 = x.h_fot_priv != null ? x.h_fot_priv : x.h_max;
+    const prac = live && live.es_catalogado_prac && E.num(live.altura_prac) ? E.num(live.altura_prac) : null;
+    const h = prac != null && (h0 == null || prac < h0) ? prac : h0;
+    const meta = { zona: d, ord: CPUA_ORD, cpua: x, ficha: t, s3d: true, modalidad: mod, fondoH: fondoH, fondoEsq: true, prac: prac != null && h === prac ? live : null };
+    if (x.fos == null && x.fot_privado == null && h == null) {
+      const N0 = normaLocal({}, meta);
+      N0.etiqueta = 'Distrito ' + d + (mod ? ' · ' + (MODALIDAD[mod] || mod) : ''); N0.noCalc = true;
+      N0.noCalcReason = (x.especificidad ? x.especificidad + ' ' : cpuaSinTabla(d) + ' ') + 'Cargá los parámetros a mano si corresponde.';
+      return N0;
+    }
+    const rf = x.r_jardin || x.r_frente || null;
+    const N = normaLocal({ fos: x.fos != null ? x.fos * 100 : null, fot: x.fot_privado, hMax: h, rf: rf, rfo: fondoH ? null : (coef || null) }, meta);
+    N.etiqueta = 'Distrito ' + d + (mod ? ' · ' + (MODALIDAD[mod] || mod) : '');
+    // Diferencias con la ficha del distrito: se avisa de dónde sale cada valor
+    const difs = [];
+    if (t) {
+      const cmp = function (lbl, a, b, fmt) { if (a != null && b != null && Math.abs(a - b) > 0.004) difs.push({ lbl: lbl, s3d: fmt(a), ficha: fmt(b) }); };
+      cmp('FOS', x.fos, t.fos, function (v) { return nf(v * 100) + '%'; });
+      cmp('FOT privado', x.fot_privado, t.fot, function (v) { return nf(v, 2); });
+      cmp('Altura máxima', h0, t.h, function (v) { return n2(v) + ' m'; });
+      cmp('Superficie mínima', x.sup_minima, t.sup, function (v) { return nf(v) + ' m²'; });
+      cmp('Retiro de jardín', x.r_jardin || 0, t.jardin || 0, function (v) { return v ? n2(v) + ' m' : 'sin retiro'; });
+    }
+    meta.difs = difs;
+    difs.forEach(function (df) { N.notes.push(df.lbl + ': se usa ' + df.s3d + ', el valor que publica Salta3D (Municipalidad de Salta). La ficha del distrito ' + d + ' en el Anexo 4.2 de la Ord. 16.486 dice ' + df.ficha + '.'); });
+    if (meta.prac) N.notes.push('Altura limitada a ' + n2(prac) + ' m por el PRAC (' + S_(live.categoria_prac || live.cod_prac) + (live.ficha_prac ? ', ficha ' + live.ficha_prac : '') + ').');
+    if (x.r_lateral) N.notes.push('Retiro lateral de ' + n2(x.r_lateral) + ' m: no se descuenta en el cálculo.');
+    if (x.r_basamento) N.notes.push('Torre retirada ' + n2(x.r_basamento) + ' m sobre el basamento: no se descuenta en el cálculo.');
+    return N;
+  });
+}
+// Sin la copia de Salta3D: la ficha del Anexo 4.2 cargada en la herramienta (comportamiento anterior)
+function normaFicha(d, t) {
+  const meta = { zona: d, ord: CPUA_ORD, cpua: null, ficha: t || null, fondoH: !!(t && t.fondo === 'H'), fondoEsq: true };
   if (!t) {
     const N0 = normaLocal({}, meta);
     N0.etiqueta = 'Distrito ' + d; N0.noCalc = true; N0.noCalcReason = cpuaSinTabla(d) + ' Cargá los parámetros a mano.';
@@ -1757,7 +2020,7 @@ function buildModel(D) {
   M.city = D.city || CORDOBA;
   M.local = esLocal(M.city);
   // normas de ocupación (puede haber superposición: convenio + zona base)
-  let normas = M.city.sj ? (D.sjz || []).map(function (f) { return normaSJ(f.properties); }) : M.city.cpua ? D.cpua.map(function (f) { return normaCPUA(f.properties); }) : M.local ? D.nu.map(function (f) { return normaNU(f.properties); }) : D.zona.map(function (f) { return E.parseNorma(f.properties); });
+  let normas = M.city.sj ? (D.sjz || []).map(function (f) { return normaSJ(f.properties); }) : M.city.cpua ? D.cpua.reduce(function (acc, f) { return acc.concat(normaCPUA(f.properties, D.s3dR, D.s3d)); }, []) : M.local ? D.nu.map(function (f) { return normaNU(f.properties); }) : D.zona.map(function (f) { return E.parseNorma(f.properties); });
   // El plano municipal, cuando trae números, va primero: suele estar más al día que la capa provincial
   if (M.local && !M.city.cpua && !M.city.sj) {
     const mu = normasMuni(D), muOk = mu.filter(function (n) { return !n.noCalc; });
@@ -2031,7 +2294,7 @@ function CabidaCard({ M, normaSel, setNormaSel, preset, onResult }) {
   // El rótulo de la ficha muestra el mismo resultado que esta tarjeta
   useEffect(function () { if (onResult) onResult(r && !r.error ? { total: r.total, lim: limTxt, zona: N ? N.etiqueta : '' } : { total: null, lim: r && r.error ? r.error : '', zona: N ? N.etiqueta : '' }); }, [r && r.total, limTxt, N && N.etiqueta, M.D.t]);
   return (
-    <Card title="Cabida máxima" src={M.local ? (N0 && N0.meta && N0.meta.sj ? 'Indicadores de la zonificación de la DPDU, editables' : N0 && N0.meta && N0.meta.cpua ? 'Indicadores de la ficha del CPUA, editables' : N0 && !N0.noCalc && !N0.meta.nu ? 'Parámetros del plano municipal, editables' : N0 && !N0.noCalc ? 'Parámetros de la capa provincial, editables' : 'Parámetros cargados a mano') : 'Cálculo con parámetros de la capa oficial'} hero>
+    <Card title="Cabida máxima" src={M.local ? (N0 && N0.meta && N0.meta.sj ? 'Indicadores de la zonificación de la DPDU, editables' : N0 && N0.meta && N0.meta.s3d ? 'Indicadores de Salta3D (CPUA), editables' : N0 && N0.meta && N0.meta.ficha ? 'Indicadores de la ficha del CPUA, editables' : N0 && !N0.noCalc && !N0.meta.nu ? 'Parámetros del plano municipal, editables' : N0 && !N0.noCalc ? 'Parámetros de la capa provincial, editables' : 'Parámetros cargados a mano') : 'Cálculo con parámetros de la capa oficial'} hero>
       {M.normas.length > 1 && <label className="fld" style={{ marginBottom: 10 }}>
         <span>Norma aplicada (el punto cae en {M.normas.length} polígonos)</span>
         <span className="row"><select value={normaSel != null ? normaSel : M.normas.indexOf(N0)} onChange={function (e) { setNormaSel(parseInt(e.target.value, 10)); }}>
@@ -2108,7 +2371,7 @@ function ParamsLocal({ M, N0, np, setNp, onReset }) {
   const f = function (k, label, unit, step, ph) {
     return <label className="fld"><span>{label}</span><span className="row"><input type="number" inputMode="decimal" step={step || '0.01'} min="0" value={np[k] == null ? '' : np[k]} onChange={setNp(k)} placeholder={ph || ''} /><span className="u">{unit}</span></span></label>;
   };
-  const origen = meta.sj ? 'Valores de la zonificación de la DPDU para la zona ' + meta.zona + (meta.sj.fot_min != null ? ' (FOT máximo del rango ' + nf(meta.sj.fot_min, 2) + '–' + nf(meta.sj.fot, 2) + ')' : '') + '.' : meta.cpua ? 'Valores de la ficha del distrito ' + meta.zona + ' (' + meta.ord + ', Anexo 4.2).' : N0 && meta.ord === CPUA_ORD ? 'El distrito ' + meta.zona + ' no tiene ficha numérica: cargá los valores a mano.' : N0 && !meta.nu ? 'Valores del plano municipal (' + (meta.ord || 'ordenanza local') + ').' : N0 ? 'Valores de la capa provincial (' + (meta.ord || 'ordenanza local') + ').' : 'Este punto no tiene zona cargada: cargá los valores del código urbano de ' + M.city.nombre + '.';
+  const origen = meta.sj ? 'Valores de la zonificación de la DPDU para la zona ' + meta.zona + (meta.sj.fot_min != null ? ' (FOT máximo del rango ' + nf(meta.sj.fot_min, 2) + '–' + nf(meta.sj.fot, 2) + ')' : '') + '.' : meta.s3d ? 'Valores que publica Salta3D (Municipalidad de Salta) para el distrito ' + meta.zona + (meta.modalidad ? ', modalidad ' + (MODALIDAD[meta.modalidad] || meta.modalidad) : '') + ' (' + meta.ord + ')' + (meta.difs && meta.difs.length ? '; difieren de la ficha del Anexo 4.2 en ' + meta.difs.map(function (d) { return d.lbl; }).join(', ') : '') + '.' : meta.ficha ? 'Valores de la ficha del distrito ' + meta.zona + ' (' + meta.ord + ', Anexo 4.2).' : N0 && meta.ord === CPUA_ORD ? 'El distrito ' + meta.zona + ' no tiene ficha numérica: cargá los valores a mano.' : N0 && !meta.nu ? 'Valores del plano municipal (' + (meta.ord || 'ordenanza local') + ').' : N0 ? 'Valores de la capa provincial (' + (meta.ord || 'ordenanza local') + ').' : 'Este punto no tiene zona cargada: cargá los valores del código urbano de ' + M.city.nombre + '.';
   // Textos de la capa que no se pudieron leer como número: quedan a la vista para cargarlos a mano
   const txt = [];
   if (nu) {
@@ -2136,54 +2399,220 @@ function ParamsLocal({ M, N0, np, setNp, onReset }) {
       const m = String(x[1]).match(/href=["']([^"']+)["'][^>]*>([^<]*)/i);
       return <li key={i}><b>{x[0]} según {nu ? 'la capa' : 'el plano'}:</b> {m ? <a href={m[1]} target="_blank" rel="noopener">{S_(m[2]) || 'ver ficha'} ↗</a> : x[1]}</li>;
     })}</ul>}
-    {N0 && <button className="btn" style={{ marginTop: 8 }} onClick={onReset}>{meta.sj ? 'Volver a los valores de la DPDU' : meta.cpua ? 'Volver a los valores de la ficha' : nu ? 'Volver a los valores de la capa' : 'Volver a los valores del plano'}</button>}
+    {N0 && <button className="btn" style={{ marginTop: 8 }} onClick={onReset}>{meta.sj ? 'Volver a los valores de la DPDU' : meta.s3d ? 'Volver a los valores de Salta3D' : meta.ficha ? 'Volver a los valores de la ficha' : nu ? 'Volver a los valores de la capa' : 'Volver a los valores del plano'}</button>}
   </div>;
 }
 
-/* ── Ficha del distrito del CPUA 2025 (Salta capital) ── */
+/* ── Ficha del distrito del CPUA 2025 (Salta capital): régimen de Salta3D, con la ficha del Anexo 4.2 como contraste ── */
+const FOT_PUB = { R: 'zona receptora: se suma comprando potencial (TPC) o suelo creado', E: 'zona emisora: es potencial para transferir, no se construye en el lote' };
+function fondoTxt(x) {
+  const c = x.r_fondo_coef;
+  if (c == null) return null;
+  return c > 0 && c < 1 ? '1/3 de la altura, mínimo 4 m; sin retiro en esquina' : n2(c) + ' m';
+}
 function NormaCPUACard({ M }) {
-  const c = M.city;
-  const fs = M.D.cpua || [];
+  const c = M.city, D = M.D, R = D.s3dR;
+  const fs = D.cpua || [];
   const m2 = function (x) { return x != null ? nf(x) + ' m²' : null; };
-  return <Card title="Normativa" src="IDEMSa · Zonificación CPUA 2025">
+  const capa = fs[0] && fs[0].properties._capa;
+  return <Card title="Normativa" src={R ? 'Salta3D · CPUA 2025' : 'IDEMSa · CPUA 2025'}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-      <span className={'niv niv-' + c.nivel}>Nivel {c.nivel} · {NIVELES[c.nivel][0]}</span>
       <b>{c.nombre}</b><span className="small muted">· {CPUA_ORD}</span>
     </div>
-    <p className="small muted">El distrito sale de la capa municipal; los indicadores, de la ficha del distrito en el Anexo 4.2 del código (<a href={SALTA_ORDS[0].u} target="_blank" rel="noopener">Ord. 16.486 ↗</a>).</p>
+    <p className="small muted">{D.s3d ? 'Distrito e indicadores de Salta3D, el visor urbanístico oficial de la Municipalidad, para esta parcela.' : 'Distrito de la capa de zonificación de IDEMSa; indicadores del régimen que publica Salta3D' + (R ? ' (copia del ' + R.copia.split('-').reverse().join('/') + ')' : '') + '.'} <a href={S3D_WEB} target="_blank" rel="noopener">Salta3D ↗</a> · <a href={SALTA_ORDS[0].u} target="_blank" rel="noopener">Ord. 16.486 ↗</a></p>
+    {!R && <div className="alert">No se pudo leer el régimen de Salta3D: se usan las fichas del Anexo 4.2 cargadas en la herramienta.</div>}
+    {capa && fs[0] && s3dKey(capa) !== s3dKey(fs[0].properties.DISTRITO) && <div className="alert info">La capa de zonificación ubica el punto en {capa}; Salta3D asigna la parcela a {fs.map(function (f) { return f.properties.DISTRITO; }).join(' y ')} (sector o convenio particular). Se usa Salta3D.</div>}
     {fs.length === 0 && <div className="alert">El punto no cae en ningún distrito del CPUA (puede ser vía pública o estar fuera del ejido).</div>}
     {fs.map(function (f, i) {
-      const d = S_(f.properties.DISTRITO) || S_(f.properties.DISTRITO_APP);
-      const t = CPUA[cpuaClave(d)];
+      const d = S_(f.properties.DISTRITO);
+      const filas = R ? s3dFilas(R, d) : [];
+      const t = cpuaClave(d) === s3dKey(d) ? CPUA[s3dKey(d)] : null;
+      const normas = M.normas.filter(function (n) { return n.meta && s3dKey(n.meta.zona) === s3dKey(d); });
       return <div key={i} style={{ marginTop: 10 }}>
         <div className="title-lote" style={{ fontSize: 16 }}>Distrito {d}</div>
-        {!t && <div className="alert">{cpuaSinTabla(d)}</div>}
-        {t && <KV items={[
-          ['Superficie mínima', m2(t.sup), true],
-          ['Frente mínimo', t.fr + ' m', true],
-          ['FOS', nf(t.fos * 100) + '%', true],
-          ['FOT privado', nf(t.fot, 2), true],
-          ['FOT público', t.fotPub ? '+ ' + nf(t.fotPub, 2) + ' (suelo creado, según planes de incentivo)' : null],
-          ['Altura máxima', n2(t.h) + ' m' + (t.hPub ? ' · ' + n2(t.hPub) + ' m con FOT público' : ''), true],
-          ['Retiro de jardín', t.jardin ? n2(t.jardin) + ' m' : 'sin retiro', true],
-          ['Retiro de fondo', t.fondo === 'H' ? '1/3 de la altura, mínimo 4 m; sin retiro en esquina' : n2(t.fondo) + ' m; sin retiro en esquina', true]
+        {filas[0] && filas[0].descripcion && <p className="small" style={{ marginTop: 4 }}>{filas[0].descripcion.replace(/\\n/g, ' ').trim()}</p>}
+        {!filas.length && !t && <div className="alert">{cpuaSinTabla(d)}</div>}
+        {!filas.length && t && <KV items={[
+          ['Superficie mínima', m2(t.sup), true], ['Frente mínimo', t.fr + ' m', true], ['FOS', nf(t.fos * 100) + '%', true], ['FOT privado', nf(t.fot, 2), true],
+          ['Altura máxima', n2(t.h) + ' m', true], ['Retiro de jardín', t.jardin ? n2(t.jardin) + ' m' : 'sin retiro', true],
+          ['Retiro de fondo', t.fondo === 'H' ? '1/3 de la altura, mínimo 4 m; sin retiro en esquina' : n2(t.fondo) + ' m', true]
         ]} />}
-        {t && (function () {
-          // Si la capa trae FOS, FOT o altura y no coinciden con la ficha, se muestran las dos fuentes
-          const p = f.properties, dif = [];
-          const fosC = E.num(p.FOS), fotC = E.num(p.FOT_PRIVADO), hC = E.num(p.ALTURA_M);
-          const fosN = fosC != null ? (fosC > 1 ? fosC / 100 : fosC) : null;
-          if (fosN != null && fosN > 0 && Math.abs(fosN - t.fos) > 0.005) dif.push('FOS: capa ' + nf(fosN * 100) + '% · ficha ' + nf(t.fos * 100) + '%');
-          if (fotC != null && fotC > 0 && Math.abs(fotC - t.fot) > 0.005) dif.push('FOT privado: capa ' + nf(fotC, 2) + ' · ficha ' + nf(t.fot, 2));
-          if (hC != null && hC > 0 && Math.abs(hC - t.h) > 0.05) dif.push('Altura: capa ' + n2(hC) + ' m · ficha ' + n2(t.h) + ' m');
-          return dif.length ? <div className="alert">La capa de zonificación de IDEMSa y la ficha del Anexo 4.2 no coinciden: {dif.join(' · ')}. La cabida usa la ficha; verificá cuál rige antes de usar la cifra.</div> : null;
-        })()}
-        {t && M.det.S && M.det.S < t.sup && <div className="alert">El lote ({nf(M.det.S)} m²) está por debajo de la subdivisión mínima del distrito ({nf(t.sup)} m²).</div>}
-        {t && t.prac && <div className="alert">Área Centro: los indicadores definitivos los fija el PRAC (Plan Regulador de Área Centro). La ficha solo da los rangos para la capacidad constructiva transferible, así que esta cabida es indicativa. Revisar también si el inmueble está en el Anexo 8 (patrimonio).</div>}
-        {t && t.nota && <div className="alert info">{t.nota}</div>}
+        {filas.map(function (x, j) {
+          const N = normas[j];
+          const pub = x.fot_pub_creado || x.fot_pub_tdp;
+          const sinInd = x.fos == null && x.fot_privado == null && x.h_fot_priv == null && x.h_max == null;
+          return <div key={j} className={filas.length > 1 ? 'modal-row' : ''} style={{ marginTop: 8 }}>
+            {filas.length > 1 && <div className="lbl" style={{ marginBottom: 4 }}>{x.modalidad && x.modalidad !== d ? (MODALIDAD[x.modalidad] || x.modalidad) : 'Régimen general'}</div>}
+            {sinInd ? <div className="alert">{x.especificidad || 'Sin indicadores constructivos.'}</div> : <KV items={[
+              ['Superficie mínima', m2(x.sup_minima), true],
+              ['Frente mínimo', x.frente_min != null && x.frente_min < 5000 ? n2(x.frente_min) + ' m' : null, true],
+              ['FOS', x.fos != null ? nf(x.fos * 100) + '%' : null, true],
+              ['FOT privado', x.fot_privado != null ? nf(x.fot_privado, 2) : null, true],
+              ['FOT público', pub ? (x.fot_pub_emi_rec === 'E' ? nf(pub, 2) + ' transferible' : '+ ' + nf(pub, 2)) + (FOT_PUB[x.fot_pub_emi_rec] ? ' (' + FOT_PUB[x.fot_pub_emi_rec] + ')' : '') : null],
+              ['Altura máxima', x.h_fot_priv != null ? n2(x.h_fot_priv) + ' m' + (x.h_fot_pub && x.h_fot_pub > x.h_fot_priv ? ' · ' + n2(x.h_fot_pub) + ' m con FOT público' : '') : x.h_max != null ? n2(x.h_max) + ' m' : null, true],
+              ['Basamento', x.h_fot_basamento ? n2(x.h_fot_basamento) + ' m de altura' + (x.r_basamento ? '; torre retirada ' + n2(x.r_basamento) + ' m' : '') : x.r_basamento ? 'torre retirada ' + n2(x.r_basamento) + ' m del basamento' : null, true],
+              ['Retiro de jardín', x.r_jardin ? n2(x.r_jardin) + ' m' : 'sin retiro', true],
+              ['Retiro de fondo', fondoTxt(x), true],
+              ['Retiro lateral', x.r_lateral ? n2(x.r_lateral) + ' m' : null, true],
+              ['Especificidad', x.especificidad]
+            ]} />}
+            {N && N.meta.difs && N.meta.difs.length > 0 && <div className="alert">
+              <b>Hay otra ficha con valores distintos.</b> La herramienta usa lo que publica <a href={S3D_WEB} target="_blank" rel="noopener">Salta3D</a> (Municipalidad de Salta, régimen por distrito). La ficha del distrito {d} en el Anexo 4.2 del <a href={SALTA_ORDS[0].u} target="_blank" rel="noopener">CPUA (Ord. 16.486)</a> dice:
+              <ul className="refs">{N.meta.difs.map(function (df, k) { return <li key={k}>{df.lbl}: ficha {df.ficha} · Salta3D {df.s3d}</li>; })}</ul>
+              <span className="small">Confirmá con la Coordinación de Planificación Territorial cuál rige antes de usar la cifra.</span>
+            </div>}
+            {x.observaciones && j === 0 && <details className="more"><summary>Observaciones del distrito</summary><p className="small" style={{ whiteSpace: 'pre-line' }}>{x.observaciones.replace(/\\n/g, '\n').replace(/^"|"$/g, '')}</p></details>}
+            {x.sup_minima && M.det.S && M.det.S < x.sup_minima && <div className="alert">El lote ({nf(M.det.S)} m²) está por debajo de la superficie mínima {filas.length > 1 ? 'de esta modalidad' : 'del distrito'} ({nf(x.sup_minima)} m²).</div>}
+          </div>;
+        })}
+        {/^AC\d/.test(s3dKey(d)) && <div className="alert">Área Centro: los indicadores definitivos los fija el PRAC (Plan Regulador de Área Centro). El CPUA solo da los rangos para la capacidad constructiva transferible, así que esta cabida es indicativa. Revisar también si el inmueble está en el Anexo 8 (patrimonio).</div>}
+        {t && t.nota && <div className="alert info">Nota de la ficha: {t.nota}</div>}
       </div>;
     })}
-    <p className="small muted" style={{ marginTop: 10 }}>No se modelan: perímetro libre, basamento, pasajes (nota 4), FOT público, transferencia de potencial ni restricciones ANAC. Usos permitidos en la ficha de cada distrito.</p>
+    <p className="small muted" style={{ marginTop: 10 }}>No se modelan: perímetro libre, retiro de la torre sobre el basamento, retiros laterales, pasajes (nota 4) ni restricciones ANAC. El FOT público y la transferencia se simulan en la pestaña Cabida.</p>
+  </Card>;
+}
+
+/* ── Salta capital: usos permitidos del distrito (CPUA, Anexo 3.2), según Salta3D ── */
+const USO_EST = { P: ['Permitido', 'tag-ok'], C: ['Condicionado', 'tag-warn'], X: ['Prohibido', 'tag-err'] };
+function UsosSaltaCard({ M }) {
+  const R = M.D.s3dR;
+  const ds = (M.D.cpua || []).map(function (f) { return S_(f.properties.DISTRITO); }).filter(Boolean);
+  const [dist, setDist] = useState(ds[0] || '');
+  const [est, setEst] = useState('');
+  const [q, setQ] = useState('');
+  if (!R || !ds.length) return null;
+  const cad = R.usos[dist] || R.usos[s3dKey(dist)] || null;
+  const grupos = {};
+  if (cad) R.actividades.forEach(function (a, i) {
+    const e = cad.charAt(i);
+    if (!USO_EST[e] || (est && e !== est)) return;
+    if (q && normTxt(a.join(' ')).indexOf(normTxt(q)) < 0) return;
+    (grupos[a[0]] = grupos[a[0]] || []).push({ sub: a[1], act: a[2], e: e });
+  });
+  const cuenta = function (k) { return cad ? cad.split('').filter(function (c) { return c === k; }).length : 0; };
+  return <Card title="Usos permitidos" src="Salta3D · CPUA Anexo 3.2">
+    {ds.length > 1 && <div className="filters">{ds.map(function (d) { return <button key={d} className={'pill' + (d === dist ? ' on' : '')} onClick={function () { setDist(d); }}>{d}</button>; })}</div>}
+    {!cad ? <p className="small muted">Salta3D no publica el cuadro de usos para el distrito {dist}: consultá el Anexo 3.2 del <a href={SALTA_ORDS[0].u} target="_blank" rel="noopener">CPUA ↗</a>.</p> : <Fragment>
+      <div className="filters">
+        <button className={'pill' + (!est ? ' on' : '')} onClick={function () { setEst(''); }}>Todos</button>
+        {['P', 'C', 'X'].map(function (k) { return <button key={k} className={'pill' + (est === k ? ' on' : '')} onClick={function () { setEst(est === k ? '' : k); }}>{USO_EST[k][0]}s · {cuenta(k)}</button>; })}
+        <input className="sin" style={{ minWidth: 160, minHeight: 34, flex: '1 1 160px' }} value={q} onChange={function (e) { setQ(e.target.value); }} placeholder="Buscar uso (ej. hotel, depósito)" aria-label="Buscar uso" />
+      </div>
+      {Object.keys(grupos).length === 0 && <p className="small muted">Ningún uso coincide con el filtro.</p>}
+      {Object.keys(grupos).map(function (g) {
+        return <details key={g} className="more" open={!!q || g === 'Residencial'}>
+          <summary>{g} · {grupos[g].length}</summary>
+          <ul className="plain">{grupos[g].map(function (u, i) { return <li key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}><span>{u.act}{u.sub && u.sub !== u.act ? <span className="small muted"> · {u.sub}</span> : null}</span><span className={'tag ' + USO_EST[u.e][1]}>{USO_EST[u.e][0]}</span></li>; })}</ul>
+        </details>;
+      })}
+      <p className="small muted" style={{ marginTop: 10 }}>Los usos condicionados requieren estudio o requisitos adicionales de la Autoridad de Aplicación. Copia del {R.copia.split('-').reverse().join('/')}.</p>
+    </Fragment>}
+  </Card>;
+}
+
+/* ── Salta capital: simulador de Transferencia de Potencial Constructivo (Dec. 413/26, Programa Impulso Urbano) ──
+   Misma fórmula que Salta3D: FEE = incidencia emisora / incidencia receptora (USD por m² de FOT);
+   m² que recibe el receptor = m² cedidos × FEE; valor = m² cedidos × incidencia emisora, con banda de mercado 80–120%. */
+function TPCCard({ M }) {
+  const R = M.D.s3dR, P = M.D.s3d;
+  const S = M.det && M.det.S;
+  const fila = (M.normas[0] && M.normas[0].meta && M.normas[0].meta.cpua) || null;
+  const emis = R ? R.tpc.filter(function (z) { return !z.es_zona_receptora; }) : [];
+  const recs = R ? R.tpc.filter(function (z) { return z.es_zona_receptora; }) : [];
+  const zLote = P && P.zona_tpc ? P.zona_tpc : null;
+  const loteEmisor = !!(fila && fila.fot_pub_emi_rec === 'E') || !!(zLote && emis.some(function (z) { return z.zona === zLote; }));
+  const [ze, setZe] = useState(loteEmisor && zLote ? String(zLote) : String((emis[0] || {}).zona || ''));
+  const [zr, setZr] = useState(!loteEmisor && zLote ? String(zLote) : String((recs[0] || {}).zona || ''));
+  const [m2, setM2] = useState('100');
+  if (!R || !R.tpc || !R.tpc.length) return null;
+  const E_ = R.zonas[ze], R_ = R.zonas[zr];
+  const ced = numAR(m2) || 0;
+  const ie = E_ ? E_.incidencia : null, ir = R_ ? R_.incidencia : null;
+  const fee = ie && ir ? ie / ir : null;
+  const recibe = fee ? ced * fee : null;
+  const valor = ie ? ced * ie : null;
+  // Disponible en el emisor (si el lote es emisor) y tope de incentivo en el receptor (si el lote es receptor)
+  const disp = loteEmisor && fila && fila.fot_pub_tdp && S ? fila.fot_pub_tdp * S : null;
+  const tope = !loteEmisor && fila && (fila.fot_pub_creado || fila.fot_pub_tdp) && S ? (fila.fot_pub_creado || fila.fot_pub_tdp) * S : null;
+  const zLbl = function (z) { return 'Zona ' + z.zona + (z.distrito ? ' · ' + z.distrito : '') + ' · suelo ' + (z.valor_suelo_min != null ? nf(z.valor_suelo_min) : '?') + (z.valor_suelo_max ? '–' + nf(z.valor_suelo_max) : '+') + ' USD/m²'; };
+  return <Card title="Transferencia de potencial (TPC)" src="Dec. 413/26 · Salta3D">
+    <p className="small">Simula la compra o venta de FOT público entre una zona emisora (Área Centro con patrimonio) y una receptora. {zLote ? <span>Este lote está en la zona TPC {zLote}{P.zona_tpc_nombre ? ' (' + P.zona_tpc_nombre + ')' : ''}, {loteEmisor ? 'emisora' : 'receptora'}.</span> : <span>Elegí las zonas: sin la consulta en vivo de Salta3D no se conoce la zona TPC del lote.</span>}</p>
+    <div className="inputs" style={{ gridTemplateColumns: '1fr', marginTop: 10 }}>
+      <label className="fld">Zona emisora (cede)<div className="row"><select value={ze} onChange={function (e) { setZe(e.target.value); }}>{emis.map(function (z) { return <option key={z.zona} value={String(z.zona)}>{zLbl(z)}</option>; })}</select></div></label>
+      <label className="fld">Zona receptora (recibe)<div className="row"><select value={zr} onChange={function (e) { setZr(e.target.value); }}>{recs.map(function (z) { return <option key={z.zona} value={String(z.zona)}>{zLbl(z)}</option>; })}</select></div></label>
+      <label className="fld">m² de FOT que cede el emisor<div className="row"><input inputMode="decimal" value={m2} onChange={function (e) { setM2(e.target.value); }} /><span className="u">m²</span></div></label>
+    </div>
+    <div className="metrics">
+      <div className="metric"><div className="v">{fee ? nf(fee, 2) : '—'}</div><div className="d">Factor FEE</div></div>
+      <div className="metric"><div className="v">{recibe != null ? nf(recibe) : '—'}</div><div className="d">m² que gana el receptor</div></div>
+      <div className="metric"><div className="v">{valor != null ? usd(valor) : '—'}</div><div className="d">Valor oficial</div></div>
+      <div className="metric"><div className="v">{valor != null ? usdC(valor * 0.8) + '–' + usdC(valor * 1.2).replace('US$ ', '') : '—'}</div><div className="d">Banda de mercado 80–120%</div></div>
+    </div>
+    {E_ && R_ && <p className="small muted">Incidencia emisora {nf(ie, 2)} USD/m² · receptora {nf(ir, 2)} USD/m² (valor del suelo ÷ FOT privado de cada zona).</p>}
+    {disp != null && ced > disp && <div className="alert err">El lote cede {nf(ced)} m² pero solo tiene {nf(disp)} m² transferibles (FOT público {nf(fila.fot_pub_tdp, 2)} × {nf(S)} m²).</div>}
+    {disp != null && ced <= disp && <div className="alert ok">Potencial transferible del lote: {nf(disp)} m²; quedan {nf(disp - ced)} m² después de esta operación.</div>}
+    {tope != null && recibe != null && recibe > tope && <div className="alert">Los {nf(recibe)} m² superan el tope de incentivo del lote ({nf(tope)} m², FOT público × superficie).</div>}
+    {tope != null && recibe != null && recibe <= tope && <div className="alert ok">Entra en el tope de incentivo del lote ({nf(tope)} m²): la cabida subiría de FOT {nf(fila.fot_privado, 2)} a {nf(fila.fot_privado + recibe / S, 2)}{fila.h_fot_pub ? ', con altura hasta ' + n2(fila.h_fot_pub) + ' m' : ''}.</div>}
+    <p className="small muted" style={{ marginTop: 8 }}>Simulación orientativa con los valores oficiales de las zonas TPC: el certificado lo emite la Municipalidad y el precio final lo acuerdan las partes.</p>
+  </Card>;
+}
+
+/* ── Salta3D: la parcela como la ve la Municipalidad (afectaciones, PRAC, valores, obras, PH) ── */
+function Salta3DParcelaCard({ M }) {
+  const P = M.D.s3d;
+  if (!P) return <Card title="Parcela en Salta3D" src="Municipalidad de Salta">
+    <p className="small muted">{S3D_OFF ? 'La consulta en vivo a Salta3D necesita el proxy de Herramientas, que todavía no está desplegado. Mientras tanto, el distrito sale de IDEMSa y los indicadores de la copia del régimen.' : 'Salta3D no encontró una parcela en este punto (puede ser vía pública).'} <a href={S3D_WEB} target="_blank" rel="noopener">Abrir Salta3D ↗</a></p>
+  </Card>;
+  const m2 = function (x) { const v = E.num(x); return v && v > 0 ? nf(v) + ' m²' : null; };
+  const obras = M.D.s3dObras, ph = M.D.s3dPH;
+  return <Card title="Parcela en Salta3D" src="Municipalidad de Salta">
+    {P.es_100_na && <div className="alert err"><b>Predio no edificable:</b> afectado en su totalidad por traza ferroviaria o electroducto (zona No Apta del CPUA).</div>}
+    {!P.es_100_na && P.afecta_electroducto_na && <div className="alert"><b>Franja de seguridad:</b> una parte del lote está bajo línea de alta tensión o vías férreas y es No Apta. El resto mantiene la edificabilidad del distrito.</div>}
+    {P.afecta_red_vial && <div className="alert err"><b>Red vial obligatoria (CPUA):</b> el lote está afectado por una traza vial{P.tipo_afectacion_red_vial ? ' (' + P.tipo_afectacion_red_vial + ')' : ''} y debe dejar libre el espacio de calle.{P.detalle_red_vial ? ' Traza: ' + P.detalle_red_vial + (P.longitud_red_vial_m ? ' (' + n2(E.num(P.longitud_red_vial_m)) + ' m)' : '') + '.' : ''}</div>}
+    <KV items={[
+      ['Catastro', P.catastro ? String(P.catastro) : null, true],
+      ['Nomenclatura SMP', S_(P.smp), true],
+      ['Dirección', S_(P.direccion)],
+      ['Barrio', S_(P.barrio)],
+      ['Superficie del terreno', m2(P.superficie_terreno) || 'sin dato en Salta3D', true],
+      ['Superficie cubierta', m2(P.superficie_cubierta), true],
+      ['Condición', P.es_baldio ? 'Baldío' : 'Edificado'],
+      ['N° de plano', S_(P.nro_plano), true],
+      ['Parcela de origen', P.catastro_origen ? 'Catastro ' + P.catastro_origen : null, true]
+    ]} />
+    {(E.num(P.sup_construible_privada) > 0 || E.num(P.sup_construible_total_potencial) > 0) && <Fragment>
+      <h3 className="lbl" style={{ marginTop: 12 }}>Capacidad constructiva según la Municipalidad</h3>
+      <KV items={[
+        ['Pisada máxima (FOS)', m2(P.sup_pisada_maxima_fos), true],
+        ['Construible privada (FOT privado)', m2(P.sup_construible_privada), true],
+        ['Potencial total (+ FOT público)', m2(P.sup_construible_total_potencial), true]
+      ]} />
+      <p className="small muted">Cálculo de Salta3D con la superficie registrada (FOS × S y FOT × S), sin retiros ni geometría: sirve de control del cálculo de la pestaña Cabida.</p>
+    </Fragment>}
+    {P.es_patrimonio_prac && <Fragment>
+      <h3 className="lbl" style={{ marginTop: 12 }}>Patrimonio · PRAC (Dec. 392/19, Ley 7.418)</h3>
+      <KV items={[
+        ['Categoría', S_(P.categoria_prac) + (P.es_catalogado_prac ? ' · catalogado' : '')],
+        ['Régimen', S_(P.regimen_prac)],
+        ['Ficha de inventario', S_(P.ficha_prac), true],
+        ['Altura PRAC', S_(P.altura_prac_texto) || (E.num(P.altura_prac) ? n2(E.num(P.altura_prac)) + ' m' : null)],
+        ['Límite al dominio', S_(P.limite_dominio_prac)],
+        ['Observaciones', S_(P.observaciones_prac)]
+      ]} />
+      <div className="alert">Inmueble alcanzado por el PRAC: cualquier intervención pasa por la COPAUPS y la altura PRAC limita la cabida.</div>
+    </Fragment>}
+    <h3 className="lbl" style={{ marginTop: 12 }}>Valores oficiales del suelo</h3>
+    <KV items={[
+      ['Valor del suelo', S_(P.valor_suelo_rang) || null],
+      ['Zona TPC', P.zona_tpc ? P.zona_tpc + (P.zona_tpc_nombre ? ' · ' + P.zona_tpc_nombre : '') : 'fuera de las zonas de transferencia'],
+      ['Potencial transferible', E.num(P.fot_pub_tdp) > 0 && P.fot_pub_emi_rec === 'E' && E.num(P.superficie_terreno) > 0 ? nf(E.num(P.fot_pub_tdp) * E.num(P.superficie_terreno)) + ' m² (FOT público × superficie)' : null, true]
+    ]} />
+    {ph && ph.es_propiedad_horizontal && <div className="alert info">Propiedad horizontal: {(ph.unidades || []).length > 1 ? (ph.unidades || []).length + ' unidades' : 'la parcela está subdividida en PH'}. Para operar hace falta el acuerdo del consorcio.</div>}
+    <h3 className="lbl" style={{ marginTop: 12 }}>Expedientes de obra</h3>
+    {obras == null ? <p className="small muted">Sin datos de obras.</p> : obras.length === 0 ? <p className="small muted">Sin expedientes registrados.</p> :
+      <ul className="refs">{obras.slice(0, 8).map(function (o, i) { return <li key={i}><b>{S_(o.estado) || 'Expediente'}</b> · {S_(o.expediente)}{o.fecha ? ' · ' + fecha(o.fecha) : ''}<br /><span className="small muted">{S_(o.domicilio_obra)}</span></li>; })}</ul>}
+    <p className="small muted" style={{ marginTop: 10 }}>Datos de Salta3D (DGSIG · IDEMSa), consultados en vivo. <a href={S3D_WEB} target="_blank" rel="noopener">Abrir Salta3D ↗</a></p>
   </Card>;
 }
 
@@ -2246,16 +2675,16 @@ function SanJuanOrdenanzas() {
   </div></div>;
 }
 
-/* ── Salta capital: PRAC, PIU y clasificación del suelo (IDEMSa) ── */
+/* ── Salta capital: PRAC, PIU y Perímetro Urbano Consolidado (IDEMSa) ── */
 function SaltaCapasCard({ M }) {
   const D = M.D;
-  return <Card title="Patrimonio, PIU y clasificación del suelo" src="IDEMSa · Municipalidad de Salta">
+  return <Card title="Patrimonio, PIU y perímetro urbano" src="IDEMSa · Municipalidad de Salta">
     {SALTA_CAPAS.map(function (c, i) {
       const fs = D[c.k] || [], err = D.errors && D.errors[c.k];
       return <div key={c.k} style={{ marginTop: i ? 14 : 0 }}>
         <div style={{ fontWeight: 800, fontSize: 13 }}>{c.t} <span className="small muted" style={{ fontWeight: 400 }}>· {c.ord}</span></div>
         {err ? <div className="alert">La capa no respondió ({err}). Reintentá la consulta.</div>
-          : fs.length === 0 ? <p className="small muted" style={{ marginTop: 4 }}>{c.k === 'prac' ? 'El lote no figura con protección PRAC.' : c.k === 'piu' ? 'El lote no está dentro de un PIU.' : 'Sin dato de clasificación para este punto.'}</p>
+          : fs.length === 0 ? <p className="small muted" style={{ marginTop: 4 }}>{c.k === 'prac' ? 'El lote no figura con protección PRAC.' : c.k === 'piu' ? 'El lote no está dentro de un PIU.' : 'El lote está fuera del Perímetro Urbano Consolidado: revisar factibilidad de servicios y el Art. de expansión urbana del CPUA.'}</p>
           : fs.slice(0, 3).map(function (f, j) {
             const items = [];
             Object.entries(f.properties || {}).forEach(function (kv) { const v = S_(kv[1]); if (v && !MU_SKIP.test(kv[0]) && v !== '-') items.push([muLabel(kv[0]), v]); });
@@ -2623,8 +3052,84 @@ function resumen(M) {
   return t.join('\n');
 }
 
+/* ═══════ Comparador de parcelas A/B (todas las ciudades) ═══════
+   Se fija el lote actual como A, se elige otro lote (de la misma o de otra ciudad) y se comparan norma y cabida lado a lado. */
+function fichaComparable(M, res) {
+  const pp = M.pp, r = M.cabida, N = M.cabidaN, L = M.cabidaL || {}, P = M.D.s3d;
+  const ok = r && !r.error;
+  const extra = [];
+  if (P && P.es_catalogado_prac) extra.push(['Patrimonio PRAC', S_(P.categoria_prac)]);
+  if (P && P.valor_suelo_rang) extra.push(['Valor del suelo', S_(P.valor_suelo_rang)]);
+  if (P && P.zona_tpc) extra.push(['Zona TPC', P.zona_tpc + (P.zona_tpc_nombre ? ' · ' + P.zona_tpc_nombre : '')]);
+  if (P && (P.afecta_red_vial || P.afecta_electroducto_na || P.es_100_na)) extra.push(['Afectaciones', [P.es_100_na ? 'No edificable (NA)' : '', P.afecta_electroducto_na && !P.es_100_na ? 'Franja de seguridad' : '', P.afecta_red_vial ? 'Red vial obligatoria' : ''].filter(Boolean).join(' · ')]);
+  if (M.D.uso && M.D.uso[0]) extra.push(['Uso del suelo', 'Patrón ' + S_(M.D.uso[0].properties.patron)]);
+  return {
+    t: M.D.t, lat: M.D.lat, lon: M.D.lon, cityId: M.city.id,
+    ciudad: nombreCiudad(M.city), lote: pp ? nomCorta(pp) : 'Punto ' + M.D.lat.toFixed(5) + ', ' + M.D.lon.toFixed(5),
+    sub: pp ? S_(pp.Nomenclatura || pp.Nro_Cuenta) : '',
+    S: M.det && M.det.S, frente: L.a || (M.det && M.det.frenteReal) || null, fondo: L.f || null, esq: !!L.esq,
+    zona: N ? N.etiqueta : (res && res.zona) || '—', ord: N ? S_(N.ordModif || N.ordOriginal) : '',
+    fos: N ? N.fos : null, fot: N ? N.fot : null, h: N ? N.hMax : null,
+    cabida: ok ? r.total : null, plantas: ok ? r.floors : null, hReal: ok ? r.hReached : null, indice: ok ? r.index : null,
+    lim: res && res.lim, unidades: ok && r.units ? r.units.label : null, extra: extra
+  };
+}
+function Comparador({ A, B, onClose, onFijarB, onIr }) {
+  useEffect(function () { document.body.classList.add('cmp-open'); return function () { document.body.classList.remove('cmp-open'); }; }, []);
+  const filas = [
+    ['Ciudad', function (x) { return x.ciudad; }],
+    ['Lote', function (x) { return x.lote + (x.sub ? ' · ' + x.sub : ''); }],
+    ['Superficie', function (x) { return x.S ? nf(x.S) + ' m²' : '—'; }, 'S'],
+    ['Frente', function (x) { return x.frente ? n2(x.frente) + ' m' + (x.esq ? ' · esquina' : '') : '—'; }, 'frente'],
+    ['Fondo', function (x) { return x.fondo ? n2(x.fondo) + ' m' : '—'; }, 'fondo'],
+    ['Zona / distrito', function (x) { return x.zona; }],
+    ['Norma', function (x) { return x.ord || '—'; }],
+    ['FOS', function (x) { return x.fos != null ? nf(x.fos * 100) + '%' : '—'; }],
+    ['FOT', function (x) { return x.fot != null ? nf(x.fot, 2) : '—'; }, 'fot'],
+    ['Altura máxima', function (x) { return x.h ? n2(x.h) + ' m' : 'sin tope'; }],
+    ['Cabida máxima', function (x) { return x.cabida != null ? nf(x.cabida) + ' m²' : '—'; }, 'cabida', true],
+    ['Plantas', function (x) { return x.plantas ? (x.plantas <= 1 ? 'PB' : 'PB + ' + (x.plantas - 1)) : '—'; }],
+    ['Altura alcanzada', function (x) { return x.hReal ? n2(x.hReal) + ' m' : '—'; }],
+    ['Índice (m² por m² de lote)', function (x) { return x.indice ? n2(x.indice) : '—'; }, 'indice'],
+    ['Qué limita', function (x) { return x.lim || '—'; }],
+    ['Unidades', function (x) { return x.unidades || '—'; }]
+  ];
+  const extras = [];
+  [A, B].forEach(function (x) { x.extra.forEach(function (e) { if (extras.indexOf(e[0]) < 0) extras.push(e[0]); }); });
+  const ex = function (x, k) { const e = x.extra.find(function (y) { return y[0] === k; }); return e ? e[1] : '—'; };
+  const dif = function (k) {
+    const a = A[k], b = B[k];
+    if (a == null || b == null || !isFinite(a) || !isFinite(b)) return '';
+    const d = b - a;
+    if (Math.abs(d) < 0.005) return '=';
+    if (Math.abs(d) < 0.5 && k !== 'fot' && k !== 'indice' && k !== 'frente' && k !== 'fondo') return '≈';
+    return (d > 0 ? '+' : '−') + (k === 'fot' || k === 'indice' || k === 'frente' || k === 'fondo' ? nf(Math.abs(d), 2) : nf(Math.abs(d))) + (a ? ' (' + (d > 0 ? '+' : '−') + nf(Math.abs(d / a) * 100) + '%)' : '');
+  };
+  return <div className="modal-bg cmp" onClick={function (e) { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modal cmp-modal" role="dialog" aria-modal="true" aria-label="Comparador de parcelas">
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+        <h2 className="title-lote" style={{ fontSize: 20, margin: 0 }}>Comparador de parcelas</h2>
+        <span className="small muted">{new Date().toLocaleDateString('es-AR')} · estimación preliminar</span>
+      </div>
+      <div className="tw" style={{ marginTop: 0 }}><table className="t wrap cmp-t">
+        <thead><tr><th></th><th><span className="ab">A</span> {A.lote}</th><th><span className="ab b">B</span> {B.lote}</th><th>B frente a A</th></tr></thead>
+        <tbody>
+          {filas.map(function (f, i) { return <tr key={i} className={f[3] ? 'hl' : ''}><td>{f[0]}</td><td>{f[1](A)}</td><td>{f[1](B)}</td><td className="d">{f[2] ? dif(f[2]) : ''}</td></tr>; })}
+          {extras.map(function (k) { return <tr key={k}><td>{k}</td><td>{ex(A, k)}</td><td>{ex(B, k)}</td><td></td></tr>; })}
+        </tbody>
+      </table></div>
+      <div className="no-print" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+        <button className="btn pri" onClick={function () { window.print(); }}>Imprimir / PDF</button>
+        <button className="btn" onClick={function () { onIr(A); }}>Volver al lote A</button>
+        <button className="btn" onClick={onFijarB}>Usar B como nuevo A</button>
+        <button className="btn" style={{ marginLeft: 'auto' }} onClick={onClose}>Cerrar</button>
+      </div>
+    </div>
+  </div>;
+}
+
 /* ═══════ Mapa ═══════ */
-function MapView({ onPick, M, overlay, active, focus, city, draw, drawPts, onDrawPt }) {
+function MapView({ onPick, M, overlay, active, focus, city, draw, drawPts, onDrawPt, theme }) {
   city = city || CORDOBA;
   const el = useRef(null), mapRef = useRef(null), grp = useRef(null), ovl = useRef(null), dgrp = useRef(null);
   // En modo dibujo el clic agrega un vértice en lugar de consultar el punto
@@ -2707,17 +3212,18 @@ function MapView({ onPick, M, overlay, active, focus, city, draw, drawPts, onDra
     g.clearLayers();
     if (!M) return;
     const D = M.D;
+    const linea = theme === 'light' ? '#28283D' : '#E4E4EC';
     L.circleMarker([D.lat, D.lon], { radius: 4, color: '#FB7520', weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(g);
-    if (M.mz) L.geoJSON(M.mz.geometry, { style: { color: '#28283D', weight: 1.2, opacity: 0.7, dashArray: '4 4', fill: false } }).addTo(g);
+    if (M.mz) L.geoJSON(M.mz.geometry, { style: { color: linea, weight: 1.2, opacity: 0.7, dashArray: '4 4', fill: false } }).addTo(g);
     if (M.parcel) {
       const lay = L.geoJSON(M.parcel.geometry, { style: { color: '#FB7520', weight: 2.5, fillColor: '#FB7520', fillOpacity: 0.15 } }).addTo(g);
       if (M.geo) {
-        M.geo.frentes.forEach(function (fr) { fr.edgesLL.forEach(function (e) { L.polyline([[e[0][1], e[0][0]], [e[1][1], e[1][0]]], { color: '#28283D', weight: 5, opacity: 0.9 }).addTo(g); }); });
-        if (M.geo.rayLL) L.polyline([[M.geo.rayLL[0][1], M.geo.rayLL[0][0]], [M.geo.rayLL[1][1], M.geo.rayLL[1][0]]], { color: '#1a1f2e', weight: 1.5, dashArray: '3 3' }).bindTooltip('calle ≈ ' + nf(M.geo.anchoCalle, 1) + ' m', { permanent: true, className: 'calle', direction: 'center' }).addTo(g);
+        M.geo.frentes.forEach(function (fr) { fr.edgesLL.forEach(function (e) { L.polyline([[e[0][1], e[0][0]], [e[1][1], e[1][0]]], { color: linea, weight: 5, opacity: 0.9 }).addTo(g); }); });
+        if (M.geo.rayLL) L.polyline([[M.geo.rayLL[0][1], M.geo.rayLL[0][0]], [M.geo.rayLL[1][1], M.geo.rayLL[1][0]]], { color: linea, weight: 1.5, dashArray: '3 3' }).bindTooltip('calle ≈ ' + nf(M.geo.anchoCalle, 1) + ' m', { permanent: true, className: 'calle', direction: 'center' }).addTo(g);
       }
       if (!M.noFit) map.fitBounds(lay.getBounds(), { maxZoom: 19, padding: [60, 60] });
     } else if (!M.noFit) map.setView([D.lat, D.lon], Math.max(map.getZoom(), 17));
-  }, [M]);
+  }, [M, theme]);
   useEffect(function () {
     const map = mapRef.current;
     if (!map) return;
@@ -2742,6 +3248,14 @@ async function buscar(q, city) {
     return { go: { lat: a, lon: b } };
   }
   // Salta: matrícula catastral (número de catastro) o nomenclatura de 14 caracteres de IDESA
+  // Salta capital: buscador de Salta3D (catastro, nomenclatura SMP 0H-112-009, calle y altura) si el proxy está disponible
+  if (city.cpua && q.length >= 3) {
+    const j = await s3dGet('/parcelas/buscar?q=' + encodeURIComponent(q) + '&limite=8');
+    const rs = j && j.success ? (j.data || []).filter(function (r) { return r.lat != null && r.lng != null && (r.catastro || r.tipo !== 'SMP'); }) : [];
+    const exactos = rs.filter(function (r) { return r.score >= 0.99 && r.tipo !== 'CALLE'; });
+    if (exactos.length === 1 || (exactos.length > 1 && exactos.every(function (r) { return Math.abs(r.lat - exactos[0].lat) < 1e-6 && Math.abs(r.lng - exactos[0].lng) < 1e-6; }))) return { go: { lat: exactos[0].lat, lon: exactos[0].lng } };
+    if (rs.length) return { list: rs.map(function (r) { return { label: S_(r.titulo) + (r.subtitulo ? ' · ' + S_(r.subtitulo) : '') + (r.smp ? ' · SMP ' + r.smp : ''), lat: r.lat, lon: r.lng }; }) };
+  }
   if (provDe(city) === 'salta') {
     const F = fuenteCat(city);
     const ir = function (fs) { const p = interiorPoint(fs[0].geometry); return { go: { lat: p[1], lon: p[0] } }; };
@@ -3212,7 +3726,7 @@ const nombreCiudad = function (c) { return !c ? '' : c.id === 'cordoba' ? 'Córd
 function CityPick({ onPick, onCancel, actual }) {
   const info = {
     cordoba: { cod: 'C', d: 'Ocupación (Ord. 8256), uso (8133 y 13131) y fraccionamiento (8060) del suelo, patrimonio, convenios urbanísticos y digesto municipal.', f: 'Datos de IDECOR y la Municipalidad de Córdoba' },
-    'salta:capital': { cod: 'S', d: 'Código de Planeamiento Urbano Ambiental II (Ord. 16.486): distrito, ficha de indicadores, PRAC, PIU y clasificación del suelo.', f: 'Datos de IDESA e IDEMSa' },
+    'salta:capital': { cod: 'S', d: 'CPUA II (Ord. 16.486) con el régimen de Salta3D: distrito, indicadores, PRAC, afectaciones, valores del suelo, usos permitidos y simulador de transferencia de potencial.', f: 'Datos de Salta3D, IDEMSa e IDESA' },
     'sanjuan:capital': { cod: 'SJ', d: 'Zonificación de la DPDU (FOS, FOT y altura por zona) y Código de Edificación provincial, con la esbeltez sísmica.', f: 'Datos de la DPDU y Catastro en UNIDE' }
   };
   return <div className="city-page"><div className="city-in">
@@ -3221,6 +3735,18 @@ function CityPick({ onPick, onCancel, actual }) {
       <span className="ruta-h" style={{ paddingLeft: 16, borderLeft: '1px solid var(--b0)' }}>Análisis de Cabida</span>
     </div></header>
     <div className="city-hoja">
+      <div className="cab-hero">
+        <svg viewBox="0 0 200 170" aria-hidden="true">
+          <path className="p3" d="M100 104 L188 132 L100 160 L12 132 Z" fill="#FB7520" opacity=".28" />
+          <path className="p2" d="M100 74 L188 102 L100 130 L12 102 Z" fill="#575756" opacity=".9" />
+          <path className="p1" d="M100 10 L188 38 L100 66 L12 38 Z" fill="#FB7520" />
+        </svg>
+        <div>
+          <div className="ttl">Análisis de <b>Cabida</b></div>
+          <div className="por">Grupo ECIPSA · normativa urbana y cabida máxima por lote</div>
+          <div className="chips"><span>Córdoba</span><span>Salta</span><span>San Juan</span><span>Comparador A/B</span><span>Cartera compartida</span></div>
+        </div>
+      </div>
       <h1>¿En qué ciudad está el lote?</h1>
       <p className="bajada">Cada ciudad tiene su propio código urbano y sus fuentes oficiales. La elección queda guardada en este navegador.</p>
       <ol className="indice">
@@ -3861,8 +4387,8 @@ function storeSaved(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); ret
 
 /* ═══════ Theme ═══════ */
 function useTheme() {
-  const [t, setT] = useState(function () { try { return localStorage.getItem('bk.theme') || (window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); } catch (e) { return 'light'; } });
-  useEffect(function () { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('bk.theme', t); } catch (e) { } }, [t]);
+  const [t, setT] = useState(function () { try { return localStorage.getItem('ac.tema') || 'dark'; } catch (e) { return 'dark'; } });
+  useEffect(function () { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('ac.tema', t); } catch (e) { } }, [t]);
   return [t, useCallback(function () { setT(function (v) { return v === 'light' ? 'dark' : 'light'; }); }, [])];
 }
 
@@ -3892,6 +4418,9 @@ function App() {
   const [cartera, setCartera] = useState(null);
   const [cartErr, setCartErr] = useState(null);
   const [preset, setPreset] = useState(null);
+  const [cmpA, setCmpA] = useState(null);
+  const [cmpOpen, setCmpOpen] = useState(false);
+  const [panelMin, setPanelMin] = useState(false);
   const aplicado = useRef(null);
   const [city, setCityS] = useState(loadCity);
   const [elegir, setElegir] = useState(false);
@@ -4065,15 +4594,16 @@ function App() {
     </header>
 
     <div style={{ display: mapTab ? 'contents' : 'none' }}>
-      <form className="sbar" onSubmit={doSearch}>
-        <input className="sin" value={q} onChange={function (e) { setQ(e.target.value); }} placeholder={provDe(city) === 'sanjuan' ? 'Dirección en ' + city.nombre + ' o coordenadas' : provDe(city) === 'salta' ? 'Dirección en ' + city.nombre + ', matrícula catastral (14655), nomenclatura o coordenadas' : local ? 'Dirección en ' + city.nombre + ', nomenclatura provincial (16 dígitos), cuenta o coordenadas' : 'Dirección (Obispo Trejo 300), nomenclatura (04-02-065-002), cuenta o coordenadas'} aria-label="Buscar lote" />
+      <form className={'sbar' + (panelMin ? ' pmin-sbar' : '')} onSubmit={doSearch}>
+        <input className="sin" value={q} onChange={function (e) { setQ(e.target.value); }} placeholder={provDe(city) === 'sanjuan' ? 'Dirección en ' + city.nombre + ' o coordenadas' : provDe(city) === 'salta' ? 'Calle y altura, catastro (87914), SMP (0H-112-009) o coordenadas' : local ? 'Dirección en ' + city.nombre + ', nomenclatura provincial (16 dígitos), cuenta o coordenadas' : 'Dirección (Obispo Trejo 300), nomenclatura (04-02-065-002), cuenta o coordenadas'} aria-label="Buscar lote" />
         <button className="btn pri" type="submit" disabled={busy}>{busy ? 'Consultando…' : 'Buscar'}</button>
         {overlay && <span className="tag tag-ac" style={{ cursor: 'pointer' }} onClick={function () { setOverlay(null); }} title="Quitar resaltado">{overlay.label} en el mapa ✕</span>}
         <span className="shint">o tocá el lote en el mapa</span>
         {opts && <div className="sres">{opts.map(function (o, i) { return <button key={i} type="button" onClick={function () { setOpts(null); goTo(o); }}>{o.label}</button>; })}</div>}
       </form>
-      <div className="main">
-        <MapView key={city.id + (muniCat ? ':m' : '')} city={city} onPick={pick} M={M} overlay={overlay} active={mapTab} focus={focus} draw={draw} drawPts={drawPts} onDrawPt={function (p) { setDrawPts(function (a) { return a.concat([p]); }); }} />
+      <div className={'main' + (panelMin ? ' pmin' : '')}>
+        <button type="button" className="ptoggle no-print" onClick={function () { setPanelMin(!panelMin); }} title={panelMin ? 'Mostrar la ficha' : 'Ocultar la ficha y ver todo el mapa'} aria-label={panelMin ? 'Mostrar la ficha' : 'Ocultar la ficha'}>{panelMin ? <Fragment><span aria-hidden="true">‹</span> Ficha</Fragment> : <span aria-hidden="true">›</span>}</button>
+        <MapView key={city.id + (muniCat ? ':m' : '')} city={city} onPick={pick} M={M} theme={theme} overlay={overlay} active={mapTab} focus={focus} draw={draw} drawPts={drawPts} onDrawPt={function (p) { setDrawPts(function (a) { return a.concat([p]); }); }} />
         <div className="panel">
           {draw && <div className="card no-print" style={{ marginBottom: 10 }}><div className="card-b">
             <b>Dibujando el lote</b>
@@ -4109,6 +4639,10 @@ function App() {
           {M && !busy && <Fragment>
             <div className="print-only" style={{ marginBottom: 10 }}><b>Análisis de Cabida · {M.city.nombre}</b> · {new Date().toLocaleDateString('es-AR')}</div>
             <div className="no-print" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10, alignItems: 'center' }}>
+              {!cmpA ? <button className="btn" onClick={function () { setCmpA(fichaComparable(M, res)); flash('Lote A fijado: elegí otro lote para comparar'); }}>Comparar con otro lote</button>
+                : cmpA.t === M.D.t ? <span className="tag tag-ac">Lote A · elegí otro lote para comparar</span>
+                  : <button className="btn pri" onClick={function () { setCmpOpen(true); }}>Comparar A / B</button>}
+              {cmpA && <button className="btn" onClick={function () { setCmpA(null); }} title="Quitar el lote A">Quitar A</button>}
               <button className="btn" onClick={copy}>Copiar resumen</button>
               <button className="btn" onClick={function () { window.print(); }}>Imprimir / PDF</button>
               {!M.local && <a className="btn" href={MAPA311} target="_blank" rel="noopener">Ver en MapasCórdoba ↗</a>}
@@ -4122,7 +4656,7 @@ function App() {
             </div>
             <div className="tabgrp" style={vis('norma')}>
               {!M.local && <AvisosNorma M={M} />}
-              {M.local ? <Fragment><NormaLocalCard M={M} />{M.city.cpua && <SaltaCapasCard M={M} />}<PlanosMuniCard M={M} /><OrdCiudadCard M={M} /></Fragment> : <Fragment>
+              {M.local ? <Fragment><NormaLocalCard M={M} />{M.city.cpua && <Salta3DParcelaCard M={M} />}{M.city.cpua && <UsosSaltaCard key={M.D.t} M={M} />}{M.city.cpua && <SaltaCapasCard M={M} />}<PlanosMuniCard M={M} /><OrdCiudadCard M={M} /></Fragment> : <Fragment>
                 <NormaCard M={M} />
                 <UsoCard M={M} />
                 <FraccCard M={M} />
@@ -4134,6 +4668,7 @@ function App() {
             </div>
             <div className="tabgrp" style={vis('cabida')}>
               <CabidaCard M={M} normaSel={normaSel} setNormaSel={setNormaSel} preset={preset} onResult={setRes} />
+              {M.city.cpua && <TPCCard key={M.D.t} M={M} />}
             </div>
             {M.local ? <p className="small muted">Fuente: {fuenteTxt(M.city)}, consultados el {new Date(M.D.t).toLocaleString('es-AR')}. Herramienta de consulta: no reemplaza la visación ni el certificado de uso del suelo de {M.city.nombre}.</p> : <p className="small muted">Fuente: capas WFS de IDECOR (Infraestructura de Datos Espaciales de la Provincia de Córdoba) con información de la Dirección de Planeamiento Urbano municipal y Catastro provincial, consultadas el {new Date(M.D.t).toLocaleString('es-AR')}. Herramienta de consulta: no reemplaza la visación ni el certificado de uso del suelo.</p>}
           </Fragment>}
@@ -4156,6 +4691,9 @@ function App() {
       {toast && <div className="alert ok" style={{ marginTop: 0 }}>{toast}</div>}
       <CarteraTab sess={sess} cartera={carteraVis} cartErr={cartErr} onLogin={salir} onOpen={abrirDeCartera} onReload={loadCartera} locales={saved} onImportLocales={subirLocales} />
     </div></div>}
+    {cmpOpen && cmpA && M && <Comparador A={cmpA} B={fichaComparable(M, res)} onClose={function () { setCmpOpen(false); }}
+      onFijarB={function () { setCmpA(fichaComparable(M, res)); setCmpOpen(false); }}
+      onIr={function (x) { setCmpOpen(false); if (x.cityId !== city.id) setCity(ciudadPorId(x.cityId)); setTimeout(function () { pick(x.lat, x.lon); }, x.cityId !== city.id ? 300 : 0); }} />}
   </DigCtx.Provider>;
 }
 
