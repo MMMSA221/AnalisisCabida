@@ -15,7 +15,7 @@ Herramienta web para analizar lotes de Córdoba capital: normativa urbana, cabid
 - **Ordenanzas:** marco normativo (índice municipal "Ocupación del suelo V8" + Digesto) e índice de todas las normas citadas en las capas oficiales.
 - **Comparador A/B:** se fija un lote como A y se compara con otro (de la misma o de otra ciudad): superficie, norma, FOS, FOT, altura, cabida e índice lado a lado, con impresión.
 - **Salta capital con Salta3D:** distrito, indicadores, PRAC, afectaciones (red vial, electroducto), valores del suelo, obras y PH de la parcela; usos permitidos por distrito y simulador de Transferencia de Potencial Constructivo (Dec. 413/26).
-- **Visor:** mapa a pantalla completa con buscador y ficha flotantes, tema oscuro por defecto y claro opcional, con la identidad ECIPSA (navy y naranja).
+- **Visor:** mapa a pantalla completa con buscador y ficha flotantes, tema claro por defecto y oscuro opcional, con la identidad ECIPSA (navy y naranja).
 - **Cartera:** compartida por quienes tienen la herramienta `cabida`: se guardan los lotes con foto del análisis, estado, precio e incidencia por m², notas, escenarios, mapa, tabla y exportación a Excel. Avisa si la norma cambió desde el análisis.
 
 ## Ingreso y permisos

@@ -16,6 +16,7 @@
 <!-- Sesión única de las herramientas de Grupo ECIPSA (portal en https://mmmsa221.github.io/) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/sesion.js"></script>
+<script>try { document.documentElement.setAttribute('data-theme', localStorage.getItem('ac.tema') || 'light'); } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }</script>
 <script>if (window.ECI) ECI.exigir('cabida');</script>
 <style>
 :root{--bg:#F6F6F6;--bg1:#f1f3f5;--bg2:#e9ecef;--el:#fff;--c0:#28283D;--c1:#575756;--c2:#6f6f7a;--b0:#e2e5ea;--b1:#eef0f3;--ac:#B54E0B;--ac2:#9E4309;--acbg:rgba(251,117,32,.10);--ok:#10b981;--err:#ef4444;--warn:#f59e0b;--okbg:rgba(16,185,129,.1);--warnbg:rgba(245,158,11,.12);--errbg:rgba(239,68,68,.1);--floor:rgba(251,117,32,.22);--floor2:rgba(251,117,32,.07);--sh:0 1px 2px rgba(0,0,0,.04);--shm:0 2px 8px rgba(0,0,0,.06);--ff:'Open Sans',Arial,-apple-system,sans-serif;--ft:Gilroy,'Open Sans',Arial,sans-serif;--fm:'JetBrains Mono',monospace}
@@ -450,13 +451,19 @@ ol.ords .sinlink{font-size:12.5px;color:var(--c2)}
   --fm:'JetBrains Mono',ui-monospace,monospace;--r:8px;--rl:12px;--pw:min(580px,44vw);--hh:60px;
   color-scheme:dark}
 :root[data-theme="light"]{
-  --bg:#ECEEF3;--bg1:rgba(40,40,61,.04);--bg2:#E2E4EB;--el:rgba(255,255,255,.7);
-  --glass:rgba(255,255,255,.92);--glass-b:rgba(40,40,61,.10);--glass-h:rgba(246,246,246,.9);
-  --c0:#28283D;--c1:#575756;--c2:#6f6f7a;
-  --b0:rgba(40,40,61,.14);--b1:rgba(40,40,61,.08);--bf:rgba(40,40,61,.45);
+  --bg:#F4F4F6;--bg1:rgba(40,40,61,.035);--bg2:#EAEBEF;--el:#FFFFFF;
+  --glass:rgba(255,255,255,.97);--glass-b:rgba(40,40,61,.09);--glass-h:#F6F6F6;
+  --c0:#2F2F44;--c1:#575756;--c2:#76768A;
+  --b0:rgba(40,40,61,.11);--b1:rgba(40,40,61,.06);--bf:rgba(40,40,61,.32);
   --ac:#C2560E;--ac2:#A8480A;--acbg:rgba(251,117,32,.12);
   --ok:#1d6b34;--okbg:rgba(29,107,52,.09);--err:#a3261f;--errbg:rgba(163,38,31,.08);--warn:#9a5b00;--warnbg:rgba(154,91,0,.09);
-  --shg:0 16px 36px -10px rgba(40,40,61,.28);--shm:0 8px 24px rgba(40,40,61,.14);color-scheme:light}
+  --shg:0 6px 20px -6px rgba(40,40,61,.14);--shm:0 4px 12px rgba(40,40,61,.08);color-scheme:light}
+:root[data-theme="light"] .city-page{background:radial-gradient(1000px 500px at 80% -10%,rgba(251,117,32,.07),transparent 60%),var(--bg)}
+:root[data-theme="light"] .btn.pri{box-shadow:none}
+:root[data-theme="light"] .rc-cab{background:rgba(251,117,32,.06)}
+:root[data-theme="light"] .cab-hero svg{filter:drop-shadow(0 10px 16px rgba(40,40,61,.12))}
+:root[data-theme="light"] .card{border-color:var(--b0)}
+:root[data-theme="light"] .metric .v,:root[data-theme="light"] .stat .v,:root[data-theme="light"] .big,:root[data-theme="light"] .rc-cab .num{font-family:var(--ft);letter-spacing:-.01em}
 body{background:var(--bg);color:var(--c1)}
 #root{position:relative}
 .mono,.kv dd.mono{font-family:var(--ff);font-variant-numeric:tabular-nums}
@@ -4387,7 +4394,7 @@ function storeSaved(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); ret
 
 /* ═══════ Theme ═══════ */
 function useTheme() {
-  const [t, setT] = useState(function () { try { return localStorage.getItem('ac.tema') || 'dark'; } catch (e) { return 'dark'; } });
+  const [t, setT] = useState(function () { try { return localStorage.getItem('ac.tema') || 'light'; } catch (e) { return 'light'; } });
   useEffect(function () { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('ac.tema', t); } catch (e) { } }, [t]);
   return [t, useCallback(function () { setT(function (v) { return v === 'light' ? 'dark' : 'light'; }); }, [])];
 }
